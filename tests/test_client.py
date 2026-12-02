@@ -487,3 +487,20 @@ async def test_opening_hours_are_kept_and_contacts_only_on_request(client):
             "email": "b@example.org",
         },
     ]  # the entry without any data is left out
+
+
+async def test_the_lifetimes_kitaplus_sends_are_kept_for_diagnosis(client):
+    with aioresponses() as m:
+        m.post(
+            f"{API_BASE_URL}/app/login_check",
+            payload={**_ok(), "token_ttl": 900, "refresh_token_ttl": "86400"},
+        )
+        await client.async_login("a@b.de", "pw")
+    assert (client.jwt_ttl, client.refresh_ttl) == (900, 86400)
+    assert client.refreshed_at is not None
+    with aioresponses() as m:
+        m.post(
+            f"{API_BASE_URL}/app/login_check", payload={**_ok(), "token_ttl": "soon", "refresh_token_ttl": 0}
+        )
+        await client.async_login("a@b.de", "pw")
+    assert (client.jwt_ttl, client.refresh_ttl) == (None, None), "unusable numbers are not invented"

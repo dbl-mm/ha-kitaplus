@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -26,6 +26,7 @@ from .const import (
     CONF_DEADLINE_TIME,
     CONF_DEADLINE_WORKDAYS,
     CONF_EMAIL,
+    CONF_LAST_AUTH_FAILURE,
     CONF_LEAD_MINUTES,
     CONF_MENU_KEYWORD,
     CONF_MENU_PDF,
@@ -97,6 +98,7 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
         self._children_at: datetime | None = None
         self._seen_board: set[int] | None = None
         self._seen_messages: set[int] | None = None
+        self.last_success: datetime | None = None  # the last update that worked, since Home Assistant started
         self._menu: dict[date, MenuDay] = {}
         self._menu_file: int | None = None  # the attachment that was read (or could not be) last
 
@@ -138,6 +140,45 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
     def _issue_id(self) -> str:
         return f"auth_{self.config_entry.entry_id}"
 
+    @property
+    def last_auth_failure(self) -> dict[str, Any] | None:
+        """Why and when the session was last lost, kept over restarts (no secrets)."""
+        stored = self.config_entry.data.get(CONF_LAST_AUTH_FAILURE)
+        return dict(stored) if isinstance(stored, dict) else None
+
+    def _record_auth_failure(self, err: KitaPlusAuthError) -> dict[str, Any]:
+        """Write down what is known about a lost session, log it, and keep it for the next report."""
+        tokens = self.client.tokens
+        now = dt_util.utcnow()
+        failure: dict[str, Any] = {
+            "at": now.isoformat(timespec="seconds"),
+            "reason": str(err),
+            "server_message": plain_text(err.server_message) or None,
+            "last_success": self.last_success.isoformat(timespec="seconds") if self.last_success else None,
+            "since_start": self.last_success is None,  # nothing worked yet in this run of Home Assistant
+            "refresh_valid_until": (
+                datetime.fromtimestamp(tokens.refresh_expires, UTC).isoformat(timespec="seconds")
+                if tokens and tokens.refresh_expires
+                else None
+            ),
+            "jwt_ttl": self.client.jwt_ttl,
+            "refresh_ttl": self.client.refresh_ttl,
+        }
+        _LOGGER.warning(
+            "KitaPlus session lost: %s (message from KitaPlus: %s). Last successful update: %s. "
+            "The refresh token was valid until %s (lifetimes from KitaPlus: JWT %s s, refresh token %s s).",
+            failure["reason"],
+            failure["server_message"] or "-",
+            failure["last_success"] or "none since Home Assistant started",
+            failure["refresh_valid_until"] or "unknown",
+            failure["jwt_ttl"] or "unknown",
+            failure["refresh_ttl"] or "unknown",
+        )
+        self.hass.config_entries.async_update_entry(
+            self.config_entry, data={**self.config_entry.data, CONF_LAST_AUTH_FAILURE: failure}
+        )
+        return failure
+
     def _report_auth_problem(self, err: KitaPlusAuthError) -> None:
         """Tell the user openly in Settings > Repairs what happened and what to do."""
         ir.async_create_issue(
@@ -150,6 +191,7 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
             translation_placeholders={
                 "email": self.config_entry.data.get(CONF_EMAIL, ""),
                 "server_message": plain_text(err.server_message) or "-",
+                "reason": str(err),
             },
         )
 
@@ -247,6 +289,7 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
                 meals=meals,
             )
         except KitaPlusAuthError as err:
+            self._record_auth_failure(err)
             self._report_auth_problem(err)
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN,
@@ -269,6 +312,7 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
                 translation_placeholders={"error": str(err)},
             ) from err
 
+        self.last_success = dt_util.utcnow()
         data.menu = await self._async_update_menu(data.board)
         ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
         self._remove_stale_devices(data)

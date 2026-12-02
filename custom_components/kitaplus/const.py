@@ -11,6 +11,7 @@ CONF_CLIENT_ID = "client_id"
 CONF_ACCOUNT_ID = "account_id"
 CONF_REFRESH_TOKEN = "refresh_token"
 CONF_REFRESH_EXPIRES = "refresh_expires"
+CONF_LAST_AUTH_FAILURE = "last_auth_failure"  # why the session was last lost (no secrets), for diagnosis
 
 CONF_SCAN_INTERVAL = "scan_interval"
 # Be gentle with the service: nothing polls faster than MIN_SCAN_INTERVAL minutes.

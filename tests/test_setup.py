@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.kitaplus.api.exceptions import KitaPlusAuthError
@@ -254,3 +255,22 @@ async def test_an_account_that_disappears_gives_an_unknown_balance(hass: HomeAss
 async def test_meal_day_without_a_date_is_skipped(hass: HomeAssistant) -> None:
     entry = await _setup_with(hass, async_get_meals=[{"datum": None, "mahlzeitArten": []}])
     assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_a_lost_session_is_written_down_with_what_is_known_about_it(
+    hass: HomeAssistant, caplog
+) -> None:
+    """The next report about a logout needs facts: which call, what KitaPlus said, since when it worked."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    error = KitaPlusAuthError("Refresh rejected", server_message="Sitzung abgelaufen")
+    with patch(f"{CLIENT}.async_get_children", side_effect=error):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    failure = entry.data["last_auth_failure"]
+    assert failure["reason"] == "Refresh rejected" and failure["server_message"] == "Sitzung abgelaufen"
+    assert failure["since_start"] is True and failure["last_success"] is None
+    assert "KitaPlus session lost: Refresh rejected" in caplog.text
+    assert "refresh_token" not in str(failure) and "jwt" not in failure, "no secrets in the record"
+    issue = ir.async_get(hass).async_get_issue("kitaplus", f"auth_{entry.entry_id}")
+    assert issue.translation_placeholders["reason"] == "Refresh rejected"

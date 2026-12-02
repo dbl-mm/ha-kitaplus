@@ -344,6 +344,21 @@ class SessionSensor(KitaPlusEntity, SensorEntity):
         tokens = self.coordinator.client.tokens
         return datetime.fromtimestamp(tokens.refresh_expires, UTC) if tokens else None
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """What helps to understand a lost session: lifetimes, last renewal, last success, last failure."""
+        client = self.coordinator.client
+        last = self.coordinator.last_success
+        return {
+            "jwt_lifetime_seconds": client.jwt_ttl,
+            "refresh_lifetime_seconds": client.refresh_ttl,
+            "last_renewal": datetime.fromtimestamp(client.refreshed_at, UTC).isoformat(timespec="seconds")
+            if client.refreshed_at
+            else None,
+            "last_successful_update": last.isoformat(timespec="seconds") if last else None,
+            "last_failure": self.coordinator.last_auth_failure,
+        }
+
 
 class OrderStatusSensor(_ChildDaySensor):
     """Ordered, open, deadline missed or no meal, for today or tomorrow.

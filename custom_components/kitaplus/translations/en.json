@@ -171,7 +171,7 @@
   "issues": {
     "auth_failed": {
       "title": "KitaPlus: sign-in rejected",
-      "description": "KitaPlus rejected the sign-in for {email}. Message from KitaPlus: “{server_message}”. Home Assistant stopped polling and does NOT retry on its own so your account does not get locked. Open Settings → Devices & services → KitaPlus and sign in again once."
+      "description": "KitaPlus rejected the sign-in for {email}. Message from KitaPlus: “{server_message}”. Home Assistant stopped polling and does NOT retry on its own so your account does not get locked. Open Settings → Devices & services → KitaPlus and sign in again once. Technical reason (please include it when you report a problem): {reason}."
     },
     "account_locked": {
       "title": "KitaPlus: account locked",

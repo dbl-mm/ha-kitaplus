@@ -56,6 +56,15 @@ def _jwt_exp(jwt: str) -> float:
         return 0.0
 
 
+def _seconds(value: Any) -> int | None:
+    """A lifetime as whole seconds, or None when KitaPlus did not send a usable number."""
+    try:
+        seconds = int(value)
+    except (TypeError, ValueError):
+        return None
+    return seconds if seconds > 0 else None
+
+
 _WEEKDAYS = ("montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag")
 
 
@@ -102,6 +111,10 @@ class KitaPlusClient:
         self._tokens: Tokens | None = None
         self._on_tokens: Callable[[Tokens], None] | None = None
         self._refresh_lock = asyncio.Lock()  # a refresh token is used by one request at a time
+        # What KitaPlus said about the lifetimes at the last login or renewal (numbers only, for diagnosis).
+        self.jwt_ttl: int | None = None
+        self.refresh_ttl: int | None = None
+        self.refreshed_at: float | None = None
 
     def set_token_listener(self, listener: Callable[[Tokens], None] | None) -> None:
         """Called right after every new token pair, so a rotated refresh token is saved at once."""
@@ -140,6 +153,9 @@ class KitaPlusClient:
             refresh_token=data.get("refresh_token") or (previous.refresh_token if previous else ""),
             refresh_expires=refresh_expires,
         )
+        self.jwt_ttl = _seconds(data.get("token_ttl"))
+        self.refresh_ttl = _seconds(data.get("refresh_token_ttl"))
+        self.refreshed_at = time.time()
         if self._on_tokens is not None:
             self._on_tokens(self._tokens)
 

@@ -53,6 +53,11 @@ async def async_get_config_entry_diagnostics(
     return async_redact_data(
         {
             "entry": dict(entry.data),
+            "session": {
+                "jwt_lifetime_seconds": entry.runtime_data.client.jwt_ttl,
+                "refresh_lifetime_seconds": entry.runtime_data.client.refresh_ttl,
+                "last_failure": entry.runtime_data.last_auth_failure,
+            },
             "counts": {
                 "children": len(data.children),
                 "board": len(data.board),
