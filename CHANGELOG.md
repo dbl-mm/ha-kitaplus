@@ -2,6 +2,10 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.6.1]
+### Neu
+- **Abmeldungen nachvollziehbar machen.** Wird die Sitzung verloren, schreibt die Integration jetzt auf, **was** passiert ist: welche Abfrage abgelehnt wurde (Erneuerung oder normale Abfrage), die Meldung von KitaPlus, wann zuletzt alles funktioniert hat, bis wann das Token noch gültig war und welche Laufzeiten KitaPlus nennt. Das steht als Warnung im Protokoll (Filter `kitaplus`), im Text unter **Reparaturen** („Technischer Grund“), in der Diagnose-Datei und im (standardmäßig ausgeschalteten) Sensor **Sitzung gültig bis**. Es enthält keine Zugangsdaten und keine Token. Damit lässt sich die Ursache der Abmeldungen eingrenzen, statt zu raten.
+
 ## [0.6.0]
 ### Neu
 - **Speiseplan aus dem PDF (Option, Standard aus, experimentell):** Veröffentlicht deine Kita den Speiseplan als PDF am Schwarzen Brett (Titel zum Beispiel „Mittagessen“), liest die Integration die Gerichte pro Tag und zeigt sie als Sensoren **Speiseplan heute** und **Speiseplan morgen**. Im Attribut stehen auch die **Alternative** („Alt: Geflügel“), vegetarische Kennzeichnung und die **Allergene** (nur, wenn der Plan genau eine „enthält“-Zeile pro Tag hat; immer mit dem Original vergleichen, Angaben ohne Gewähr). Das Dashboard bekommt eine Speiseplan-Karte. Das PDF wird nur einmal pro neuem Anhang geladen. Erkennt die Integration den Aufbau nicht, zeigt sie nichts an und rät nicht. Der Suchbegriff (Standard „Mittagessen“) steht in Titel, Text oder Anhangsname des Beitrags. Braucht die Bibliothek `pypdf` (wird von Home Assistant automatisch installiert).

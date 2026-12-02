@@ -171,7 +171,7 @@
   "issues": {
     "auth_failed": {
       "title": "KitaPlus: Anmeldung abgelehnt",
-      "description": "KitaPlus hat die Anmeldung für {email} abgelehnt. Meldung von KitaPlus: „{server_message}“. Home Assistant hat die Abfragen gestoppt und versucht NICHT automatisch, sich erneut anzumelden, damit dein Konto nicht gesperrt wird. Öffne Einstellungen → Geräte & Dienste → KitaPlus und melde dich einmal neu an."
+      "description": "KitaPlus hat die Anmeldung für {email} abgelehnt. Meldung von KitaPlus: „{server_message}“. Home Assistant hat die Abfragen gestoppt und versucht NICHT automatisch, sich erneut anzumelden, damit dein Konto nicht gesperrt wird. Öffne Einstellungen → Geräte & Dienste → KitaPlus und melde dich einmal neu an. Technischer Grund (bitte bei einer Fehlermeldung mitschicken): {reason}."
     },
     "account_locked": {
       "title": "KitaPlus: Zugang gesperrt",

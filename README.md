@@ -15,10 +15,10 @@ Inoffizielle Home-Assistant-Integration für die **kitaplus Eltern-App** (eltern
 
 **Schnell zu:** [Installation](#installation) · [Einrichtung](#einrichtung-und-anmeldung) · [Bestellfristen](#bestellfristen) · [Blueprints](#blueprints) · [Dashboard](#dashboard-vorlagen) · [Hilfe](#fehlerbehebung) · [Wiki](https://github.com/dbl-mm/ha-kitaplus/wiki)
 
-## Neu in 0.6.0
+## Neu in 0.6.1
 
-- **Speiseplan aus dem PDF** (Option, experimentell): Gerichte, Alternative und Allergene pro Tag aus dem Speiseplan am Schwarzen Brett, als **Speiseplan heute** und **Speiseplan morgen**.
-- **Gruppe:** pro Kind die Stammgruppe, dazu wählbare Projektgruppen.
+- **Abmeldungen nachvollziehbar:** Geht die Sitzung verloren, hält die Integration fest, was passiert ist (Reparaturen, Protokoll, Diagnose-Datei), damit sich die Ursache eingrenzen lässt.
+- Davor (0.6.0): **Speiseplan aus dem PDF** (Option, experimentell) und der Sensor **Gruppe**.
 - Davor (0.5.0): **Öffnungszeiten**, optional **Ansprechpartner**, stabilere Anmeldung. Alles Weitere im [Changelog](CHANGELOG.md).
 
 ## So sieht es aus
