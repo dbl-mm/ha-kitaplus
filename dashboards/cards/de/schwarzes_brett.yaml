@@ -31,4 +31,11 @@ content: |
   {% if files %}
   Anhang: {% for f in files %}{% set label = clean(f.name) | trim | truncate(80, True, '…') %}{% if f.url and f.url.startswith('/api/kitaplus/') %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ label }}</a>{% else %}{{ label }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
   {% endif -%}
+  {%- for o in posts[1:4] %}
+  {% if loop.first %}
+  ---
+  <small>Davor</small>
+  {% endif %}
+  **{{ dlabel(o.datum) if o.datum else '' }}** · {{ (clean(o.titel) | trim or 'Ohne Titel') | truncate(80, True, '…') }}
+  {% endfor -%}
   {%- endif -%}

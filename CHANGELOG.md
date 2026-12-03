@@ -5,6 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionier
 ## [0.6.1]
 ### Neu
 - **Abmeldungen nachvollziehbar machen.** Wird die Sitzung verloren, schreibt die Integration jetzt auf, **was** passiert ist: welche Abfrage abgelehnt wurde (Erneuerung oder normale Abfrage), die Meldung von KitaPlus, wann zuletzt alles funktioniert hat, bis wann das Token noch gültig war und welche Laufzeiten KitaPlus nennt. Das steht als Warnung im Protokoll (Filter `kitaplus`), im Text unter **Reparaturen** („Technischer Grund“), in der Diagnose-Datei und im (standardmäßig ausgeschalteten) Sensor **Sitzung gültig bis**. Es enthält keine Zugangsdaten und keine Token. Damit lässt sich die Ursache der Abmeldungen eingrenzen, statt zu raten.
+- **Schwarzes Brett mit Verlauf.** Die Dashboard-Karte zeigt unter dem neuesten Beitrag jetzt die drei Beiträge davor (Datum und Titel). Wer sein Dashboard schon eingebaut hat, nimmt die neue Karte aus `dashboards/cards/` oder erzeugt sie mit der Aktion `kitaplus.dashboard_yaml` neu.
 - **Speiseplan: Warum fehlt er?** Die Diagnose-Datei hat jetzt den Abschnitt `menu` (Option an, Beiträge und PDF-Anhänge am Schwarzen Brett, gefundene Datei, Ergebnis wie „layout not recognised“ oder „no PDF with the keyword on the board“). Ein fehlgeschlagener Download steht jetzt als Warnung im Protokoll statt nur im Debug-Log.
 
 ## [0.6.0]
