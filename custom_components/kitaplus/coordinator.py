@@ -101,6 +101,7 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
         self.last_success: datetime | None = None  # the last update that worked, since Home Assistant started
         self._menu: dict[date, MenuDay] = {}
         self._menu_file: int | None = None  # the attachment that was read (or could not be) last
+        self.menu_status: dict[str, Any] = {}  # what the last menu check saw, for the diagnostics file
 
     def _read_deadline_rule(self) -> DeadlineRule | None:
         """The Kita's order deadline from the options, or None while it is not set."""
@@ -339,14 +340,26 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
         """Read the dishes when a new menu plan PDF appears. A problem never fails the update."""
         if not self.config_entry.options.get(CONF_MENU_PDF):
             self._menu, self._menu_file = {}, None
+            self.menu_status = {"enabled": False}
             return {}
         found = self._menu_file_of(board)
+        self.menu_status = {
+            "enabled": True,
+            "posts_on_board": len(board),
+            "pdf_attachments_on_board": sum(
+                str(a.get("endung", "")).lower() == "pdf"
+                for post in board
+                for a in post.get("anhaenge") or []
+            ),
+            "matching_file": found[0] if found else None,
+        }
         if found is not None and found[0] != self._menu_file:
             file_id, year = found
             try:
                 pdf, _, _ = await self.client.async_get_file("board", file_id, MENU_MAX_BYTES)
             except KitaPlusError as err:
-                _LOGGER.debug("Menu plan %s could not be fetched, trying again next time: %s", file_id, err)
+                self.menu_status["result"] = f"download failed: {err}"
+                _LOGGER.warning("Menu plan %s could not be fetched, trying again next time: %s", file_id, err)
             else:
                 self._menu_file = file_id  # read once; a PDF that fails to read is not tried again
                 try:
@@ -355,8 +368,14 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
                     days = []
                 if days:
                     self._menu.update({entry.day: entry for entry in days})
+                    self.menu_status["result"] = f"read, {len(days)} days"
                 else:
+                    self.menu_status["result"] = "layout not recognised"
                     _LOGGER.warning("The menu plan PDF was not recognised, so no dishes are shown")
+        elif found is not None:
+            self.menu_status["result"] = "already read"
+        else:
+            self.menu_status["result"] = "no PDF with the keyword on the board"
         cutoff = dt_util.now().date() - timedelta(days=7)
         self._menu = {day: entry for day, entry in self._menu.items() if day >= cutoff}
         return dict(self._menu)

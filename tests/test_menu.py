@@ -293,3 +293,14 @@ async def test_the_default_search_word_finds_a_post_titled_mittagessen(
     assert today.state == "Wurstgulasch mit Rahmkartoffeln"
     assert today.attributes["alternative"] == "Geflügel"
     assert today.attributes["allergens"] == ["Sellerie", "Weizen", "Ei", "Milch", "Butter"]
+
+
+async def test_the_diagnostics_say_why_no_plan_was_read(hass: HomeAssistant, stack) -> None:
+    stack.enter_context(patch(f"{CLIENT}.async_get_file", AsyncMock(return_value=(b"garbage", "x", "y"))))
+    entry = await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[POST])
+    status = entry.runtime_data.menu_status
+    assert status["matching_file"] and status["result"] == "layout not recognised"
+    await entry.runtime_data.async_refresh()
+    assert entry.runtime_data.menu_status["result"] == "already read"
+    entry = await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[])
+    assert entry.runtime_data.menu_status["result"] == "no PDF with the keyword on the board"
