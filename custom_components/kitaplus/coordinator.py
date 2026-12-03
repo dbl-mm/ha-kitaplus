@@ -14,6 +14,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_point_in_time
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -100,7 +101,10 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
         self._seen_messages: set[int] | None = None
         self.last_success: datetime | None = None  # the last update that worked, since Home Assistant started
         self._menu: dict[date, MenuDay] = {}
-        self._menu_file: int | None = None  # the attachment that was read (or could not be) last
+        self._menu_files: set[int] = set()  # attachments that were read (or could not be), never read twice
+        # The plan is posted once a week and leaves the board soon after: keep what was read over restarts.
+        self._menu_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.menu.{entry.entry_id}")
+        self._menu_loaded = False
         self.menu_status: dict[str, Any] = {}  # what the last menu check saw, for the diagnostics file
 
     def _read_deadline_rule(self) -> DeadlineRule | None:
@@ -321,9 +325,10 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
         self._fire_events(data)
         return data
 
-    def _menu_file_of(self, board: list[BoardPost]) -> tuple[int, int] | None:
-        """(attachment id, year) of the newest PDF that belongs to a menu plan post, if there is one."""
+    def _menu_files_of(self, board: list[BoardPost]) -> list[tuple[int, int]]:
+        """(attachment id, year) of every PDF that belongs to a menu plan post, newest first."""
         keyword = str(self.config_entry.options.get(CONF_MENU_KEYWORD) or DEFAULT_MENU_KEYWORD).casefold()
+        found = []
         for post in board:
             for attachment in post.get("anhaenge") or []:
                 if attachment.get("id") is None or str(attachment.get("endung", "")).lower() != "pdf":
@@ -333,16 +338,58 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
                 label = f"{attachment.get('name') or ''} {post.get('titel') or ''} {post.get('text') or ''}"
                 if keyword in label.casefold():
                     year = int(str(post.get("datum") or "")[:4] or dt_util.now().year)
-                    return int(attachment["id"]), year
-        return None
+                    found.append((int(attachment["id"]), year))
+        return found
+
+    async def _async_load_menu(self) -> None:
+        """Restore the plan that was read before the last restart."""
+        self._menu_loaded = True
+        saved = await self._menu_store.async_load() or {}
+        self._menu_files = {int(file_id) for file_id in saved.get("files", [])}
+        for item in saved.get("days", []):
+            try:
+                day = MenuDay(
+                    date.fromisoformat(item["day"]),
+                    item["dish"],
+                    bool(item.get("vegetarian")),
+                    bool(item.get("uncertain")),
+                    item.get("alternative"),
+                    tuple(item.get("allergens") or ()),
+                )
+            except (KeyError, TypeError, ValueError):
+                continue  # a damaged entry is skipped, the rest is kept
+            self._menu[day.day] = day
+
+    def _save_menu(self) -> None:
+        self._menu_store.async_delay_save(
+            lambda: {
+                "files": sorted(self._menu_files),
+                "days": [
+                    {
+                        "day": entry.day.isoformat(),
+                        "dish": entry.dish,
+                        "vegetarian": entry.vegetarian,
+                        "uncertain": entry.uncertain,
+                        "alternative": entry.alternative,
+                        "allergens": list(entry.allergens),
+                    }
+                    for entry in self._menu.values()
+                ],
+            },
+            1,
+        )
 
     async def _async_update_menu(self, board: list[BoardPost]) -> dict[date, MenuDay]:
         """Read the dishes when a new menu plan PDF appears. A problem never fails the update."""
         if not self.config_entry.options.get(CONF_MENU_PDF):
-            self._menu, self._menu_file = {}, None
+            if self._menu or self._menu_files:
+                self._menu, self._menu_files = {}, set()
+                await self._menu_store.async_remove()
             self.menu_status = {"enabled": False}
             return {}
-        found = self._menu_file_of(board)
+        if not self._menu_loaded:
+            await self._async_load_menu()
+        files = self._menu_files_of(board)
         self.menu_status = {
             "enabled": True,
             "posts_on_board": len(board),
@@ -351,33 +398,37 @@ class KitaPlusCoordinator(DataUpdateCoordinator[KitaPlusData]):
                 for post in board
                 for a in post.get("anhaenge") or []
             ),
-            "matching_file": found[0] if found else None,
+            "matching_files": len(files),
+            "plan_days_kept": len(self._menu),
         }
-        if found is not None and found[0] != self._menu_file:
-            file_id, year = found
+        fresh = [item for item in files if item[0] not in self._menu_files]
+        changed = False
+        for file_id, year in reversed(fresh):  # oldest first, so the newest plan wins
             try:
                 pdf, _, _ = await self.client.async_get_file("board", file_id, MENU_MAX_BYTES)
             except KitaPlusError as err:
                 self.menu_status["result"] = f"download failed: {err}"
                 _LOGGER.warning("Menu plan %s could not be fetched, trying again next time: %s", file_id, err)
+                continue
+            self._menu_files.add(file_id)  # read once; a PDF that fails to read is not tried again
+            changed = True
+            try:
+                days = parse_menu(await self.hass.async_add_executor_job(extract_text, pdf), year)
+            except ValueError:
+                days = []
+            if days:
+                self._menu.update({entry.day: entry for entry in days})
+                self.menu_status["result"] = f"read, {len(days)} days"
             else:
-                self._menu_file = file_id  # read once; a PDF that fails to read is not tried again
-                try:
-                    days = parse_menu(await self.hass.async_add_executor_job(extract_text, pdf), year)
-                except ValueError:
-                    days = []
-                if days:
-                    self._menu.update({entry.day: entry for entry in days})
-                    self.menu_status["result"] = f"read, {len(days)} days"
-                else:
-                    self.menu_status["result"] = "layout not recognised"
-                    _LOGGER.warning("The menu plan PDF was not recognised, so no dishes are shown")
-        elif found is not None:
-            self.menu_status["result"] = "already read"
-        else:
-            self.menu_status["result"] = "no PDF with the keyword on the board"
+                self.menu_status["result"] = "layout not recognised"
+                _LOGGER.warning("The menu plan PDF was not recognised, so no dishes are shown")
+        if not fresh:
+            self.menu_status["result"] = "already read" if files else "no PDF with the keyword on the board"
         cutoff = dt_util.now().date() - timedelta(days=7)
-        self._menu = {day: entry for day, entry in self._menu.items() if day >= cutoff}
+        kept = {day: entry for day, entry in self._menu.items() if day >= cutoff}
+        if changed or len(kept) != len(self._menu):
+            self._menu = kept
+            self._save_menu()
         return dict(self._menu)
 
     def _save_tokens(self, tokens: Tokens) -> None:

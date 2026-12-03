@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.kitaplus.api.exceptions import KitaPlusApiError
 from custom_components.kitaplus.menu import MenuDay, extract_text, parse_menu
@@ -299,8 +300,60 @@ async def test_the_diagnostics_say_why_no_plan_was_read(hass: HomeAssistant, sta
     stack.enter_context(patch(f"{CLIENT}.async_get_file", AsyncMock(return_value=(b"garbage", "x", "y"))))
     entry = await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[POST])
     status = entry.runtime_data.menu_status
-    assert status["matching_file"] and status["result"] == "layout not recognised"
+    assert status["matching_files"] == 1 and status["result"] == "layout not recognised"
     await entry.runtime_data.async_refresh()
     assert entry.runtime_data.menu_status["result"] == "already read"
     entry = await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[])
     assert entry.runtime_data.menu_status["result"] == "no PDF with the keyword on the board"
+
+
+async def test_the_plan_survives_a_restart_after_the_pdf_left_the_board(
+    hass: HomeAssistant, stack, freezer, hass_storage
+) -> None:
+    """The plan is posted on Mondays and leaves the board soon after: a restart must not lose it."""
+    freezer.move_to("2026-11-03T08:00:00+00:00")
+    mock = stack.enter_context(patch(f"{CLIENT}.async_get_file", AsyncMock(return_value=(SAMPLE, "x", "y"))))
+    entry = await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[POST])
+    freezer.tick(5)
+    async_fire_time_changed(hass)  # the delayed save is due
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert hass_storage[f"kitaplus.menu.{entry.entry_id}"]["data"]["days"]
+    # restart: same saved data, but the post is gone from the board
+    stack.enter_context(patch(f"{CLIENT}.async_get_board", return_value=[]))
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.kitaplus_menu_today").state == "Nudeln"
+    assert mock.await_count == 1, "and the old PDF is not downloaded again"
+    assert hass.states.get("sensor.kitaplus_menu_today").attributes["source"] == "menu_pdf"
+
+
+async def test_an_unreadable_newer_pdf_does_not_hide_an_older_plan(
+    hass: HomeAssistant, stack, freezer
+) -> None:
+    freezer.move_to("2026-11-03T08:00:00+00:00")
+    other = {**POST, "anhaenge": [{"id": 99, "name": "Zeitung Mittagessen", "endung": "pdf"}]}
+
+    async def fetch(kind, file_id, _limit):
+        return (SAMPLE if file_id != 99 else b"garbage"), "x", "y"
+
+    stack.enter_context(patch(f"{CLIENT}.async_get_file", AsyncMock(side_effect=fetch)))
+    await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[other, POST])
+    assert hass.states.get("sensor.kitaplus_menu_today").state == "Nudeln"
+
+
+async def test_a_damaged_saved_entry_is_skipped_and_removing_the_account_deletes_the_file(
+    hass: HomeAssistant, stack, freezer, hass_storage
+) -> None:
+    freezer.move_to("2026-11-03T08:00:00+00:00")
+    entry = make_entry(OPTIONS)
+    hass_storage[f"kitaplus.menu.{entry.entry_id}"] = {
+        "version": 1,
+        "key": f"kitaplus.menu.{entry.entry_id}",
+        "data": {"files": [5], "days": [{"day": "kaputt"}, {"day": "2026-11-03", "dish": "Suppe"}]},
+    }
+    stack.enter_context(patch(f"{CLIENT}.async_get_file", AsyncMock(return_value=(SAMPLE, "x", "y"))))
+    entry = await setup_integration(hass, stack, entry, async_get_board=[])
+    assert hass.states.get("sensor.kitaplus_menu_today").state == "Suppe"
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert f"kitaplus.menu.{entry.entry_id}" not in hass_storage
