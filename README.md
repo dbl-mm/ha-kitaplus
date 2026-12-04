@@ -74,6 +74,8 @@ Den Ordner `custom_components/kitaplus` nach `<config>/custom_components/kitaplu
 > **Nächste Termine**) erscheinen erst dann. Solange nicht neu gestartet wurde, zeigt Home Assistant weiter die alte Version.
 > Siehst du das Update nicht: im Marktplatz (bzw. HACS) bei KitaPlus **⋮ → Daten neu laden** bzw. **Neu herunterladen** wählen, die Version
 > auswählen und danach Home Assistant neu starten. Welche Version läuft, steht unter *Einstellungen → Geräte & Dienste → KitaPlus*.
+>
+> **Warum, und was dabei erhalten bleibt:** Home Assistant lädt den Code einer Integration nur beim Start. „Integration neu laden“ reicht deshalb nicht, es nutzt den alten Code. Es genügt der Neustart von Home Assistant selbst (*Einstellungen → System → Ein/Aus-Symbol → Home Assistant neu starten*), das Gerät muss nicht neu starten. Anmeldung und ein gelesener Speiseplan bleiben erhalten. Dashboards, Blueprints und Anleitungen ändern sich ohne Neustart.
 
 Was jede Version ändert, steht im [Changelog](CHANGELOG.md) und in den [GitHub-Releases](https://github.com/dbl-mm/ha-kitaplus/releases). Versionen folgen [SemVer](https://semver.org/lang/de/).
 
