@@ -74,6 +74,8 @@ Updates come through the Marketplace (or HACS) like for any other integration: i
 > **Upcoming dates**) appear only then. Until you restart, Home Assistant keeps showing the old version.
 > If you do not see the update: in the Marketplace (or HACS) choose **⋮ → Reload data** or **Redownload** on KitaPlus, select the version,
 > and restart Home Assistant. Which version is running is shown under *Settings → Devices & services → KitaPlus*.
+>
+> **Why, and what is kept:** Home Assistant loads the code of an integration only at startup, so "Reload integration" is not enough, it keeps using the old code. Restarting Home Assistant itself is enough (*Settings → System → power icon → Restart Home Assistant*), the device does not need to reboot. The sign-in and a menu plan that was read are kept. Dashboards, blueprints and guides change without a restart.
 
 What each version changes is listed in the [changelog](CHANGELOG.md) and in the [GitHub releases](https://github.com/dbl-mm/ha-kitaplus/releases). Versions follow [SemVer](https://semver.org/).
 
