@@ -344,7 +344,9 @@ async def test_kid_card_shows_state_words_icons_meals_and_deadline(hass: HomeAss
     )
 
 
-async def test_board_card_shows_only_the_newest_post_cleaned_up(hass: HomeAssistant) -> None:
+async def test_board_card_shows_the_newest_post_in_full_and_a_history(
+    hass: HomeAssistant,
+) -> None:
     post = {
         "titel": "**Sommerfest** <b>2026</b> [Link](https://example.com)",
         "datum": "2026-10-28",
@@ -354,7 +356,7 @@ async def test_board_card_shows_only_the_newest_post_cleaned_up(hass: HomeAssist
         hass, board=("Sommerfest", {"posts": [post, {"titel": "Alt", "datum": "2026-10-01", "text": "x"}]})
     )
     out = Template(card_content("board", "Mia"), hass).async_render(parse_result=False)
-    assert "<b>" not in out and out.count("**") == 2 and "Alt" not in out
+    assert "<b>" not in out and "Alt" in out and gen.TEXT["de"]["earlier"] in out and "01.10." in out
     assert "[" not in out and "](" not in out, "no links can be built from a title"
     assert "Mi 28.10." in out and "Liebe Eltern, bitte beachten:" in out and "…" in out
 

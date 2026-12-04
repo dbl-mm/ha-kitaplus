@@ -58,6 +58,7 @@ async def async_get_config_entry_diagnostics(
                 "refresh_lifetime_seconds": entry.runtime_data.client.refresh_ttl,
                 "last_failure": entry.runtime_data.last_auth_failure,
             },
+            "menu": entry.runtime_data.menu_status,
             "counts": {
                 "children": len(data.children),
                 "board": len(data.board),

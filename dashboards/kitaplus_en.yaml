@@ -1,4 +1,4 @@
-# KitaPlus dashboard (template) · version 0.6.1b1 · needs KitaPlus 0.5.0 or newer
+# KitaPlus dashboard (template) · version 0.6.1b2 · needs KitaPlus 0.5.0 or newer
 # Install: Settings → Dashboards → Add dashboard → open it → ⋮ → Raw configuration editor.
 # Replace KIND with your child's first name (display) and kind with the same name in lower case
 # (that is how the entities are named, see Settings → Entities). Several children: see the README here.
@@ -170,6 +170,13 @@ views:
         {% if files %}
         Attachment: {% for f in files %}{% set label = clean(f.name) | trim | truncate(80, True, '…') %}{% if f.url and f.url.startswith('/api/kitaplus/') %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ label }}</a>{% else %}{{ label }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
         {% endif -%}
+        {%- for o in posts[1:4] %}
+        {% if loop.first %}
+        ---
+        <small>Earlier</small>
+        {% endif %}
+        **{{ dlabel(o.datum) if o.datum else '' }}** · {{ (clean(o.titel) | trim or 'Untitled') | truncate(80, True, '…') }}
+        {% endfor -%}
         {%- endif -%}
     - type: markdown
       content: |
@@ -386,6 +393,13 @@ views:
         {% if files %}
         Attachment: {% for f in files %}{% set label = clean(f.name) | trim | truncate(80, True, '…') %}{% if f.url and f.url.startswith('/api/kitaplus/') %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ label }}</a>{% else %}{{ label }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
         {% endif -%}
+        {%- for o in posts[1:4] %}
+        {% if loop.first %}
+        ---
+        <small>Earlier</small>
+        {% endif %}
+        **{{ dlabel(o.datum) if o.datum else '' }}** · {{ (clean(o.titel) | trim or 'Untitled') | truncate(80, True, '…') }}
+        {% endfor -%}
         {%- endif -%}
     - type: markdown
       content: |

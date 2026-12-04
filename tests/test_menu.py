@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.kitaplus.api.exceptions import KitaPlusApiError
 from custom_components.kitaplus.menu import MenuDay, extract_text, parse_menu
@@ -293,3 +294,101 @@ async def test_the_default_search_word_finds_a_post_titled_mittagessen(
     assert today.state == "Wurstgulasch mit Rahmkartoffeln"
     assert today.attributes["alternative"] == "Geflügel"
     assert today.attributes["allergens"] == ["Sellerie", "Weizen", "Ei", "Milch", "Butter"]
+
+
+async def test_the_diagnostics_say_why_no_plan_was_read(hass: HomeAssistant, stack) -> None:
+    stack.enter_context(patch(f"{CLIENT}.async_get_file", AsyncMock(return_value=(b"garbage", "x", "y"))))
+    entry = await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[POST])
+    status = entry.runtime_data.menu_status
+    assert status["matching_files"] == 1 and status["result"] == "layout not recognised"
+    await entry.runtime_data.async_refresh()
+    assert entry.runtime_data.menu_status["result"] == "already read"
+    entry = await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[])
+    assert entry.runtime_data.menu_status["result"] == "no PDF with the keyword on the board"
+
+
+async def test_the_plan_survives_a_restart_after_the_pdf_left_the_board(
+    hass: HomeAssistant, stack, freezer, hass_storage
+) -> None:
+    """The plan is posted on Mondays and leaves the board soon after: a restart must not lose it."""
+    freezer.move_to("2026-11-03T08:00:00+00:00")
+    mock = stack.enter_context(patch(f"{CLIENT}.async_get_file", AsyncMock(return_value=(SAMPLE, "x", "y"))))
+    entry = await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[POST])
+    freezer.tick(5)
+    async_fire_time_changed(hass)  # the delayed save is due
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert hass_storage[f"kitaplus.menu.{entry.entry_id}"]["data"]["days"]
+    # restart: same saved data, but the post is gone from the board
+    stack.enter_context(patch(f"{CLIENT}.async_get_board", return_value=[]))
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.kitaplus_menu_today").state == "Nudeln"
+    assert mock.await_count == 1, "and the old PDF is not downloaded again"
+    assert hass.states.get("sensor.kitaplus_menu_today").attributes["source"] == "menu_pdf"
+
+
+async def test_an_unreadable_newer_pdf_does_not_hide_an_older_plan(
+    hass: HomeAssistant, stack, freezer
+) -> None:
+    freezer.move_to("2026-11-03T08:00:00+00:00")
+    other = {**POST, "anhaenge": [{"id": 99, "name": "Zeitung Mittagessen", "endung": "pdf"}]}
+
+    async def fetch(kind, file_id, _limit):
+        return (SAMPLE if file_id != 99 else b"garbage"), "x", "y"
+
+    stack.enter_context(patch(f"{CLIENT}.async_get_file", AsyncMock(side_effect=fetch)))
+    await setup_integration(hass, stack, make_entry(OPTIONS), async_get_board=[other, POST])
+    assert hass.states.get("sensor.kitaplus_menu_today").state == "Nudeln"
+
+
+async def test_a_damaged_saved_entry_is_skipped_and_removing_the_account_deletes_the_file(
+    hass: HomeAssistant, stack, freezer, hass_storage
+) -> None:
+    freezer.move_to("2026-11-03T08:00:00+00:00")
+    entry = make_entry(OPTIONS)
+    hass_storage[f"kitaplus.menu.{entry.entry_id}"] = {
+        "version": 1,
+        "key": f"kitaplus.menu.{entry.entry_id}",
+        "data": {"files": [5], "days": [{"day": "kaputt"}, {"day": "2026-11-03", "dish": "Suppe"}]},
+    }
+    stack.enter_context(patch(f"{CLIENT}.async_get_file", AsyncMock(return_value=(SAMPLE, "x", "y"))))
+    entry = await setup_integration(hass, stack, entry, async_get_board=[])
+    assert hass.states.get("sensor.kitaplus_menu_today").state == "Suppe"
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert f"kitaplus.menu.{entry.entry_id}" not in hass_storage
+
+
+PLAN_WITH_SHORT_MONTH = (
+    "Menüplan\nKindergarten\n07.-11. Dez\nMo.\nGemüsefrikadelle mit Paprikareis ( veg. )\nDi.\n"
+    "Spinat mit Rührei und Kartoffelpüree (\nveg. )\nMi.\nNudeln mit Bolognese\nAlt: vegetarisch\nDo.\n"
+    "Fleischkäse mit Kartoffelpüree\nAlt: Geflügel\nFr.\nErbseneintopf\nAlt. veg\n"
+    "enthält: Weizen, Ei, Sellerie, Butter,\nenthält:\xa0 Butter, Sellerie,Weizen ,\xa0 Milch,\n"
+    "enthält.\xa0 Butter, Sellerie,\xa0 Weizen, Ei, Milch\nenthalt: Sellerie, Weizen, Ei, Milch, Butter\n"
+    "enthält: Sellerie, Weizen, Ei\n\xa0\nBeispiel-Lieferant — Musterstraße 1 — Telefon: 0123-456\n"
+)
+
+
+def test_a_plan_with_an_abbreviated_month_is_read() -> None:
+    """The plan of the second week of December was headed "07.-11. Dez" and was not recognised."""
+    days = parse_menu(PLAN_WITH_SHORT_MONTH, 2026)
+    assert [d.day for d in days] == [date(2026, 12, d) for d in (7, 8, 9, 10, 11)]
+    assert days[0].dish == "Gemüsefrikadelle mit Paprikareis" and days[0].vegetarian
+    assert days[1].dish == "Spinat mit Rührei und Kartoffelpüree" and days[1].vegetarian
+    assert days[2].alternative == "vegetarisch" and days[4].alternative == "veg"
+    assert days[0].allergens == () and days[1].allergens == (), "lines that end in a comma are cut off"
+    assert days[2].allergens == ("Butter", "Sellerie", "Weizen", "Ei", "Milch")
+
+
+def test_month_abbreviations() -> None:
+    for text, month in (
+        ("Dez", 12),
+        ("Dez.", 12),
+        ("Sept", 9),
+        ("Okt", 10),
+        ("Mär", 3),
+        ("Jan", 1),
+        ("Jun", 6),
+    ):
+        assert parse_menu(PLAN_WITH_SHORT_MONTH.replace("Dez", text), 2026)[0].day.month == month
+    assert parse_menu(PLAN_WITH_SHORT_MONTH.replace("Dez", "Qwe"), 2026) == []

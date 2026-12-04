@@ -99,25 +99,27 @@ def _clean(text: str) -> str:
 
 def _allergens(line: str) -> tuple[str, ...]:
     """The words after "enthält:", each once, in the order of the plan."""
+    if line.rstrip().endswith(","):
+        return ()  # the line breaks off in the PDF: a missing allergen is worse than none
     names = (
         _clean(name).strip(" .") for name in _ALLERGENS.sub("", line, count=1).lstrip(":. \xa0").split(",")
     )
     return tuple(dict.fromkeys(name for name in names if name))
 
 
+def _month_number(name: str) -> int:
+    """A month by its full name or an abbreviation ("Dez", "Dez.", "Sept"); 0 when it is none."""
+    name = name.lower()  # at least three letters, the pattern of the heading sees to that
+    return next((number for full, number in _MONTHS.items() if full.startswith(name)), 0)
+
+
 def _start_of_week(text: str, year: int) -> date | None:
-    """The first day of the plan from a heading such as "02.-06. November" or "30.10.-03.11."."""
+    """The first day of the plan from a heading such as "02.-06. November", "07.-11. Dez", "30.10.-03.11."."""
     found = _RANGE.search(text)
     if found is None:
         return None
     first_day, first_month, last_day, month_name, last_month = found.groups()
-    month = (
-        int(first_month)
-        if first_month
-        else _MONTHS.get(month_name.lower(), 0)
-        if month_name
-        else int(last_month)
-    )
+    month = int(first_month) if first_month else _month_number(month_name) if month_name else int(last_month)
     if not month:
         return None
     if not first_month and int(first_day) > int(

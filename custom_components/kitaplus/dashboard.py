@@ -163,6 +163,7 @@ TEXT: dict[str, dict[str, Any]] = {
         "no_post": "Kein Beitrag am Schwarzen Brett.",
         "attached": "Anhang",
         "untitled": "Ohne Titel",
+        "earlier": "Davor",
         "mailbox": "Postfach",
         "messages": "Nachrichten",
         "message_one": "Nachricht",
@@ -257,6 +258,7 @@ TEXT: dict[str, dict[str, Any]] = {
         "no_post": "No post on the bulletin board.",
         "attached": "Attachment",
         "untitled": "Untitled",
+        "earlier": "Earlier",
         "mailbox": "Mailbox",
         "messages": "messages",
         "message_one": "message",
@@ -520,6 +522,13 @@ BOARD = """
 {{ dlabel(p.datum) }}
 {% endif -%}
 @@EXCERPT@@
+{%- for o in posts[1:4] %}
+{% if loop.first %}
+---
+<small>@@EARLIER@@</small>
+{% endif %}
+**{{ dlabel(o.datum) if o.datum else '' }}** · {{ (clean(o.titel) | trim or '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}
+{% endfor -%}
 {%- endif -%}
 """
 
@@ -774,6 +783,7 @@ def board_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[s
         ENTITY=account.account("sensor", "board"),
         NO_POST=t["no_post"],
         UNTITLED=t["untitled"],
+        EARLIER=t["earlier"],
         TITLE=str(TITLE_LENGTH),
         EXCERPT=excerpt,
     )

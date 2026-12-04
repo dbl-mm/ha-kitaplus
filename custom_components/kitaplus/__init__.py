@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceEntry
+from homeassistant.helpers.storage import Store
 
 from .api.client import KitaPlusClient
 from .attachments import KitaPlusAttachmentView
@@ -83,6 +84,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: KitaPlusConfigEntry) ->
     if (view := hass.data.get(f"{DOMAIN}_view")) is not None:
         view.forget(entry.entry_id)  # downloaded files are not kept after unloading
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: KitaPlusConfigEntry) -> None:
+    """Forget the saved menu plan together with the account."""
+    await Store(hass, 1, f"{DOMAIN}.menu.{entry.entry_id}").async_remove()
 
 
 async def async_remove_config_entry_device(
