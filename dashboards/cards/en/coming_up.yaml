@@ -1,4 +1,4 @@
-# KitaPlus dashboard (template) · version 0.6.1b2 · needs KitaPlus 0.5.0 or newer
+# KitaPlus dashboard (template) · version 0.7.0b1 · needs KitaPlus 0.5.0 or newer
 type: markdown
 content: |
   {%- set wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] -%}
@@ -20,5 +20,9 @@ content: |
   {% for e in entries[:3] %}
   {%- set head = clean(e.titel) | trim %}
   **{{ dlabel(e.datum) }}** · {{ (head if head else 'Untitled') | truncate(80, True, '…') }}{% if e.zeit %} · {{ e.zeit }}{% endif %}{% if e.schliesstag %} · **Closure day**{% endif %}
+  {%- set about = clean(e.beschreibung) | trim -%}
+  {% if about %}
+  <small>{{ about | truncate(100, True, '…') }}</small>
+  {% endif %}
 
   {% endfor -%}

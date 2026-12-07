@@ -15,9 +15,12 @@ Unofficial Home Assistant integration for the **kitaplus parent app** (eltern.ki
 
 **Jump to:** [Installation](#installation) · [Setup](#setup-and-sign-in) · [Order deadlines](#order-deadlines) · [Blueprints](#blueprints) · [Dashboard](#dashboard-templates) · [Help](#troubleshooting) · [Wiki](https://github.com/dbl-mm/ha-kitaplus/wiki)
 
-## New in 0.6.1
+## New in 0.7.0
 
-- **Sign-outs made traceable:** when the session is lost the integration records what happened (Repairs, log, diagnostics file), so the cause can be narrowed down.
+- **Appointments with their description:** the text the Kita writes to an appointment is now in the calendar (description) and in the `entries` attribute of **Upcoming dates**. The dashboard card "Coming up" shows a short version.
+- **Mailbox with all details:** every message brings its text, reply deadline, "answered" and, for surveys, the options with your choice (attribute `umfrage`). The mailbox card shows an excerpt and your answer.
+- **Bulletin board with appointment and end:** posts show an attached appointment and until when they hang (attribute `posts`, board card).
+- Before (0.6.1): **sign-outs made traceable** (Repairs, log, diagnostics file), the menu plan survives a restart, bulletin board with history.
 - Before (0.6.0): **menu from the PDF** (option, experimental) and the **Group** sensor.
 - Before (0.5.0): **opening hours**, optional **contacts**, steadier sign-in. Everything else is in the [changelog](CHANGELOG.md).
 
@@ -29,8 +32,8 @@ Unofficial Home Assistant integration for the **kitaplus parent app** (eltern.ki
 
 ## Features
 
-- **Bulletin board:** latest title, the last 5 posts as attribute `posts`
-- **Mailbox:** number of messages, the last 5 as attribute `messages`; **Pending replies**: messages that need a confirmation, with their deadline
+- **Bulletin board:** latest title, the last 5 posts as attribute `posts` (with text, attachments, an attached appointment and `ende`, until when the post hangs)
+- **Mailbox:** number of messages, the last 5 as attribute `messages` (with text, reply deadline, "answered" and, for surveys, the options with your choice); **Pending replies**: messages that need a confirmation, with their deadline
 - **Calendars:** **Appointments**, **Closures** (including public holidays) and, per child, **Ordered meals**; **Upcoming dates**: the next appointments and closure days in one list (attribute `entries`)
 - **Kita:** **Closed today**, **Closed tomorrow** (attribute `reason` gives the reason, for example "Brückentag", a bridge day); per child **Opening hours today** (for example `07:00–16:00`, "Closed" on closure days, unknown at weekends; the whole week in the attribute `week`)
 - **Menu** (optional, experimental): the dishes per day from the menu plan PDF on the bulletin board as **Menu today** and **Menu tomorrow**, with the alternative and allergens in the attributes (no guarantee)

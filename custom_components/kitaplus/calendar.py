@@ -95,7 +95,9 @@ class AppointmentsCalendar(KitaPlusEntity, _EventCalendar):
             if start is None or is_closure != self._closures:
                 continue
             end = _parse(raw.get("enddatum")) or start  # open ended entries show their first day
-            out.append(_to_event(raw.get("name") or "", start, end))
+            out.append(
+                _to_event(raw.get("name") or "", start, end, (raw.get("beschreibung") or "").strip() or None)
+            )
         return out
 
 

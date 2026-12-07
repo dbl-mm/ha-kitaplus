@@ -1,4 +1,4 @@
-# KitaPlus-Dashboard (Vorlage) · Version 0.6.1b2 · benötigt KitaPlus ab 0.5.0
+# KitaPlus-Dashboard (Vorlage) · Version 0.7.0b1 · benötigt KitaPlus ab 0.5.0
 # Einbau: Einstellungen → Dashboards → Dashboard hinzufügen → öffnen → ⋮ → Raw-Konfigurationseditor.
 # Ersetze KIND durch den Vornamen deines Kindes (Anzeige) und kind durch denselben Namen in Kleinbuchstaben
 # (so heißen die Entities, siehe Einstellungen → Entitäten). Mehrere Kinder: README in diesem Ordner.
@@ -161,7 +161,7 @@ views:
 
         **{{ (head if head else 'Ohne Titel') | truncate(80, True, '…') }}**
         {% if p.datum %}
-        {{ dlabel(p.datum) }}
+        {{ dlabel(p.datum) }}{% if p.ende %} · bis {{ dlabel(p.ende) }}{% endif %}
         {% endif -%}
         {%- set body = clean(p.text) | trim -%}
         {% if body %}
@@ -170,6 +170,12 @@ views:
         {% if files %}
         Anhang: {% for f in files %}{% set label = clean(f.name) | trim | truncate(80, True, '…') %}{% if f.url and f.url.startswith('/api/kitaplus/') %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ label }}</a>{% else %}{{ label }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
         {% endif -%}
+        {%- if p.termin -%}
+        {%- set begin = as_datetime(p.termin.beginn) | as_local -%}
+        {{ '
+        ' }}Termin: **{{ dlabel(p.termin.beginn) }}, {{ begin.strftime('%H:%M') }} Uhr** · {{ clean(p.termin.name) | trim | truncate(80, True, '…') }}
+        {% endif %}
+
         {%- for o in posts[1:4] %}
         {% if loop.first %}
         ---
@@ -202,6 +208,16 @@ views:
 
         **{{ (head if head else 'Ohne Titel') | truncate(80, True, '…') }}**
         {{ dlabel(m.datum) if m.datum else '' }}{% if due.value %} · **Rückmeldung bis {{ dlabel(due.value) }}**{% elif false %} · keine Rückmeldung offen{% endif %}
+        {%- set body = clean(m.text) | trim -%}
+        {% if body %}
+        {{ body | truncate(100, True, '…') }}
+        {% endif %}
+        {%- set picked = namespace(items=[]) -%}
+        {%- for o in (m.umfrage.optionen if m.umfrage else []) if o.gewaehlt -%}{%- set picked.items = picked.items + [clean(o.text) | trim] -%}{%- endfor -%}
+        {% if picked.items %}
+        <small>Deine Antwort: {{ picked.items | join(', ') | truncate(100, True, '…') }}</small>
+        {% endif %}
+
         {% endfor -%}
     - type: markdown
       content: |
@@ -224,6 +240,10 @@ views:
         {% for e in entries[:3] %}
         {%- set head = clean(e.titel) | trim %}
         **{{ dlabel(e.datum) }}** · {{ (head if head else 'Ohne Titel') | truncate(80, True, '…') }}{% if e.zeit %} · {{ e.zeit }} Uhr{% endif %}{% if e.schliesstag %} · **Schließtag**{% endif %}
+        {%- set about = clean(e.beschreibung) | trim -%}
+        {% if about %}
+        <small>{{ about | truncate(100, True, '…') }}</small>
+        {% endif %}
 
         {% endfor -%}
     - type: tile
@@ -387,12 +407,18 @@ views:
 
         **{{ (head if head else 'Ohne Titel') | truncate(80, True, '…') }}**
         {% if p.datum %}
-        {{ dlabel(p.datum) }}
+        {{ dlabel(p.datum) }}{% if p.ende %} · bis {{ dlabel(p.ende) }}{% endif %}
         {% endif -%}
         {%- set files = (p.attachments or [])[:2] -%}
         {% if files %}
         Anhang: {% for f in files %}{% set label = clean(f.name) | trim | truncate(80, True, '…') %}{% if f.url and f.url.startswith('/api/kitaplus/') %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ label }}</a>{% else %}{{ label }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
         {% endif -%}
+        {%- if p.termin -%}
+        {%- set begin = as_datetime(p.termin.beginn) | as_local -%}
+        {{ '
+        ' }}Termin: **{{ dlabel(p.termin.beginn) }}, {{ begin.strftime('%H:%M') }} Uhr** · {{ clean(p.termin.name) | trim | truncate(80, True, '…') }}
+        {% endif %}
+
         {%- for o in posts[1:4] %}
         {% if loop.first %}
         ---
@@ -425,6 +451,7 @@ views:
 
         **{{ (head if head else 'Ohne Titel') | truncate(80, True, '…') }}**
         {{ dlabel(m.datum) if m.datum else '' }}{% if due.value %} · **Rückmeldung bis {{ dlabel(due.value) }}**{% elif true %} · keine Rückmeldung offen{% endif %}
+
         {% endfor -%}
     - type: markdown
       content: |

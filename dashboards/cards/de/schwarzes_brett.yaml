@@ -1,4 +1,4 @@
-# KitaPlus-Dashboard (Vorlage) · Version 0.6.1b2 · benötigt KitaPlus ab 0.5.0
+# KitaPlus-Dashboard (Vorlage) · Version 0.7.0b1 · benötigt KitaPlus ab 0.5.0
 type: markdown
 content: |
   {%- set wd = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] -%}
@@ -22,7 +22,7 @@ content: |
 
   **{{ (head if head else 'Ohne Titel') | truncate(80, True, '…') }}**
   {% if p.datum %}
-  {{ dlabel(p.datum) }}
+  {{ dlabel(p.datum) }}{% if p.ende %} · bis {{ dlabel(p.ende) }}{% endif %}
   {% endif -%}
   {%- set body = clean(p.text) | trim -%}
   {% if body %}
@@ -31,6 +31,12 @@ content: |
   {% if files %}
   Anhang: {% for f in files %}{% set label = clean(f.name) | trim | truncate(80, True, '…') %}{% if f.url and f.url.startswith('/api/kitaplus/') %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ label }}</a>{% else %}{{ label }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
   {% endif -%}
+  {%- if p.termin -%}
+  {%- set begin = as_datetime(p.termin.beginn) | as_local -%}
+  {{ '
+  ' }}Termin: **{{ dlabel(p.termin.beginn) }}, {{ begin.strftime('%H:%M') }} Uhr** · {{ clean(p.termin.name) | trim | truncate(80, True, '…') }}
+  {% endif %}
+
   {%- for o in posts[1:4] %}
   {% if loop.first %}
   ---
