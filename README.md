@@ -19,6 +19,7 @@ Inoffizielle Home-Assistant-Integration für die **kitaplus Eltern-App** (eltern
 
 - **Termine mit Beschreibung:** Der Text, den die Kita zu einem Termin schreibt, steht jetzt im Kalender (Beschreibung) und im Attribut `entries` von **Nächste Termine**. Die Dashboard-Karte „Als Nächstes“ zeigt eine Kurzfassung.
 - **Postfach mit allen Details:** Jede Nachricht bringt Text, Rückmeldefrist, „beantwortet“ und bei Umfragen die Optionen mit deiner Auswahl (Attribut `umfrage`). Die Postfach-Karte zeigt einen Textauszug und deine Antwort.
+- **Übersichtlichere Karten:** Titel, Datum und Text sind voneinander abgesetzt, längere Texte werden erst später und nur nach ganzen Wörtern gekürzt.
 - **Schwarzes Brett mit Termin und Ende:** Beiträge zeigen einen angehängten Termin und bis wann sie hängen (Attribut `posts`, Brett-Karte).
 - Davor (0.6.1): **Abmeldungen nachvollziehbar** (Reparaturen, Protokoll, Diagnose-Datei), Speiseplan bleibt nach einem Neustart erhalten, Schwarzes Brett mit Verlauf.
 - Davor (0.6.0): **Speiseplan aus dem PDF** (Option, experimentell) und der Sensor **Gruppe**.

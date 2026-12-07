@@ -1,4 +1,4 @@
-# KitaPlus dashboard (template) · version 0.7.0b1 · needs KitaPlus 0.5.0 or newer
+# KitaPlus dashboard (template) · version 0.7.0b2 · needs KitaPlus 0.5.0 or newer
 type: markdown
 content: |
   {%- set wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] -%}
@@ -18,19 +18,22 @@ content: |
   ### <ha-icon icon="mdi:email-outline"></ha-icon> Mailbox · {{ count }} {{ 'message' if count == 1 else 'messages' }}
   {% for m in items[:2] %}
   {%- set head = clean(m.titel) | trim -%}
-  {%- set due = namespace(value='') -%}
-  {%- for r in replies if r.id == m.id and r.frist -%}{%- set due.value = r.frist -%}{%- endfor %}
-
-  **{{ (head if head else 'Untitled') | truncate(80, True, '…') }}**
-  {{ dlabel(m.datum) if m.datum else '' }}{% if due.value %} · **Reply by {{ dlabel(due.value) }}**{% elif false %} · no reply needed{% endif %}
   {%- set body = clean(m.text) | trim -%}
-  {% if body %}
-  {{ body | truncate(100, True, '…') }}
-  {% endif %}
+  {%- set due = namespace(value='') -%}
+  {%- for r in replies if r.id == m.id and r.frist -%}{%- set due.value = r.frist -%}{%- endfor -%}
   {%- set picked = namespace(items=[]) -%}
-  {%- for o in (m.umfrage.optionen if m.umfrage else []) if o.gewaehlt -%}{%- set picked.items = picked.items + [clean(o.text) | trim] -%}{%- endfor -%}
-  {% if picked.items %}
-  <small>Your answer: {{ picked.items | join(', ') | truncate(100, True, '…') }}</small>
+  {%- for o in (m.umfrage.optionen if m.umfrage else []) if o.gewaehlt -%}{%- set picked.items = picked.items + [clean(o.text) | trim] -%}{%- endfor %}
+  {% if not loop.first %}
+  ---
   {% endif %}
+  **{{ (head if head else 'Untitled') | truncate(80, True, '…') }}**
+  <small>{{ dlabel(m.datum) if m.datum else '' }}{% if due.value %} · <b>Reply by {{ dlabel(due.value) }}</b>{% endif %}</small>
+  {% if body %}
 
+  > {{ body | truncate(320, False, ' …') }}
+  {% endif %}
+  {% if picked.items %}
+
+  <small>✓ Your answer: <b>{{ picked.items | join(' · ') | truncate(320, False, ' …') }}</b></small>
+  {% endif %}
   {% endfor -%}
