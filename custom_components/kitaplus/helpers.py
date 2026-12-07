@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from typing import Any
 
 from .api.models import Child, Day, Event, MealEntry, Message, OrderRules, PendingReply, UpcomingEntry
 
@@ -196,6 +197,31 @@ def pending_replies(messages: list[Message]) -> list[PendingReply]:
     return out
 
 
+def survey_of(message: Message) -> dict[str, Any] | None:
+    """The survey of a message with the options the parent chose, or None when the message has no survey.
+
+    The parent's own answer is one of the replies and names the chosen options by id.
+    """
+    survey = (message.get("nachricht") or {}).get("umfrage")
+    options = (survey or {}).get("umfrageAntwortoptionen") or []
+    if not survey or not options:
+        return None
+    chosen: set[str] = set()
+    free_text = ""
+    for reply in message.get("unterNachrichtToEmpfaengerList") or []:
+        answer = (reply.get("nachricht") or {}).get("umfrageAntwort") or {}
+        chosen |= {str(item) for item in answer.get("antworten") or []}
+        free_text = free_text or " ".join(str(answer.get("freitext") or "").split())
+    return {
+        "frage": " ".join(str(survey.get("titel") or "").split()),
+        "optionen": [
+            {"text": " ".join(str(o.get("text") or "").split()), "gewaehlt": str(o.get("id")) in chosen}
+            for o in options
+        ],
+        "freitext": free_text[:500],
+    }
+
+
 def _dt(value: str | None) -> datetime | None:
     try:
         return datetime.fromisoformat(value) if value else None
@@ -228,6 +254,7 @@ def upcoming_entries(events: list[Event], today: date, limit: int = 5) -> list[U
                     zeit=None if all_day else start.strftime("%H:%M"),
                     titel=event.get("name") or "",
                     schliesstag=bool(event.get("istSchliesstag") or event.get("istFeiertag")),
+                    beschreibung=(event.get("beschreibung") or "").strip()[:2000],
                 ),
             )
         )

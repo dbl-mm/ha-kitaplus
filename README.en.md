@@ -15,9 +15,11 @@ Unofficial Home Assistant integration for the **kitaplus parent app** (eltern.ki
 
 **Jump to:** [Installation](#installation) · [Setup](#setup-and-sign-in) · [Order deadlines](#order-deadlines) · [Blueprints](#blueprints) · [Dashboard](#dashboard-templates) · [Help](#troubleshooting) · [Wiki](https://github.com/dbl-mm/ha-kitaplus/wiki)
 
-## New in 0.6.1
+## New in 0.7.0
 
-- **Sign-outs made traceable:** when the session is lost the integration records what happened (Repairs, log, diagnostics file), so the cause can be narrowed down.
+- **Appointments with their description:** the text the Kita writes to an appointment is now in the calendar (description) and in the `entries` attribute of **Upcoming dates**. The dashboard card "Coming up" shows a short version.
+- **Mailbox with all details:** every message brings its text, reply deadline, "answered" and, for surveys, the options with your choice (attribute `umfrage`). The mailbox card shows an excerpt and your answer.
+- Before (0.6.1): **sign-outs made traceable** (Repairs, log, diagnostics file), the menu plan survives a restart, bulletin board with history.
 - Before (0.6.0): **menu from the PDF** (option, experimental) and the **Group** sensor.
 - Before (0.5.0): **opening hours**, optional **contacts**, steadier sign-in. Everything else is in the [changelog](CHANGELOG.md).
 

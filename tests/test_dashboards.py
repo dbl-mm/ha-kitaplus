@@ -587,3 +587,44 @@ async def test_the_menu_card_renders_the_dish_the_alternative_and_a_missing_plan
     out = Template(content, hass).async_render(parse_result=False)
     assert "Today:** Wurstgulasch · Alternative: Geflügel" in out
     assert "Tomorrow:** No plan" in out
+
+
+async def test_the_cards_show_a_short_description_and_the_answer_to_a_survey(hass: HomeAssistant) -> None:
+    t = gen.TEXT["de"]
+    entries = [
+        {
+            "datum": "2026-11-02",
+            "zeit": "09:00",
+            "titel": "Riesenmorgen",
+            "schliesstag": False,
+            "beschreibung": "**Ab** <b>04.11.</b> starten wir. " + "wort " * 60,
+        },
+        {"datum": "2026-11-03", "zeit": None, "titel": "Ohne", "schliesstag": False, "beschreibung": ""},
+    ]
+    set_states(hass, upcoming=("Riesenmorgen", {"entries": entries}))
+    out = Template(card_content("next", "Mia"), hass).async_render(parse_result=False)
+    assert "starten wir." in out and "<b>" not in out and "**Ab" not in out and "…" in out
+    assert out.count("<small>") == 1, "no empty line for an appointment without text"
+    wall = Template(card_content("next", "Mia", wall=True), hass).async_render(parse_result=False)
+    assert "<small>" not in wall, "the wall display stays short"
+
+    message = {
+        "id": 5,
+        "titel": "Bedarfsgruppe",
+        "datum": "2026-11-30",
+        "text": "Am Montag wird <i>angeboten</i>.",
+        "umfrage": {
+            "frage": "Q",
+            "optionen": [
+                {"text": "Mein Kind kommt am 08.02.", "gewaehlt": True},
+                {"text": "Keine Betreuung", "gewaehlt": False},
+                {"text": "Mein Kind kommt am 09.02.", "gewaehlt": True},
+            ],
+        },
+    }
+    plain = {"id": 6, "titel": "Nur Text", "datum": "2026-11-29", "text": "", "umfrage": None}
+    set_states(hass, mailbox=("2", {"messages": [message, plain]}), pending=("0", {"messages": []}))
+    out = Template(card_content("mail", "Mia"), hass).async_render(parse_result=False)
+    assert "Am Montag wird" in out and "<i>" not in out
+    assert f"{t['your_answer']}: Mein Kind kommt am 08.02., Mein Kind kommt am 09.02." in out
+    assert "Keine Betreuung" not in out and out.count(t["your_answer"]) == 1

@@ -164,6 +164,7 @@ TEXT: dict[str, dict[str, Any]] = {
         "attached": "Anhang",
         "untitled": "Ohne Titel",
         "earlier": "Davor",
+        "your_answer": "Deine Antwort",
         "mailbox": "Postfach",
         "messages": "Nachrichten",
         "message_one": "Nachricht",
@@ -259,6 +260,7 @@ TEXT: dict[str, dict[str, Any]] = {
         "attached": "Attachment",
         "untitled": "Untitled",
         "earlier": "Earlier",
+        "your_answer": "Your answer",
         "mailbox": "Mailbox",
         "messages": "messages",
         "message_one": "message",
@@ -562,8 +564,20 @@ MAIL = """
 
 **{{ (head if head else '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}**
 {{ dlabel(m.datum) if m.datum else '' }}{% if due.value %} · **@@REPLY_UNTIL@@ {{ dlabel(due.value) }}**{% elif @@WALL@@ %} · @@NO_REPLY_OPEN@@{% endif %}
+@@DETAIL@@
 {% endfor -%}
 """
+
+MAIL_DETAIL = """
+{%- set body = clean(m.text) | trim -%}
+{% if body %}
+{{ body | truncate(@@LENGTH@@, True, '…') }}
+{% endif %}
+{%- set picked = namespace(items=[]) -%}
+{%- for o in (m.umfrage.optionen if m.umfrage else []) if o.gewaehlt -%}{%- set picked.items = picked.items + [clean(o.text) | trim] -%}{%- endfor -%}
+{% if picked.items %}
+<small>@@YOUR_ANSWER@@: {{ picked.items | join(', ') | truncate(@@LENGTH@@, True, '…') }}</small>
+{% endif %}"""
 
 NEXT = """
 @@HELPERS@@
@@ -575,9 +589,15 @@ NEXT = """
 {% for e in entries[:@@LIMIT@@] %}
 {%- set head = clean(e.titel) | trim %}
 **{{ dlabel(e.datum) }}** · {{ (head if head else '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}{% if e.zeit %} · {{ e.zeit }}@@CLOCK@@{% endif %}{% if e.schliesstag %} · **@@CLOSURE@@**{% endif %}
-
+@@DETAIL@@
 {% endfor -%}
 """
+
+NEXT_DETAIL = """
+{%- set about = clean(e.beschreibung) | trim -%}
+{% if about %}
+<small>{{ about | truncate(@@LENGTH@@, True, '…') }}</small>
+{% endif %}"""
 
 
 # ----------------------------------------------------------------------------------------------- cards
@@ -805,6 +825,7 @@ def mail_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[st
         REPLY_UNTIL=t["reply_until"],
         NO_REPLY_OPEN=t["no_reply_open"],
         WALL="true" if wall else "false",
+        DETAIL="" if wall else fill(MAIL_DETAIL, LENGTH=str(BOARD_EXCERPT), YOUR_ANSWER=t["your_answer"]),
     )
     return markdown(content)
 
@@ -821,6 +842,7 @@ def next_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[st
         TITLE=str(TITLE_LENGTH),
         CLOCK=f" {t['clock']}" if t["clock"] else "",
         CLOSURE=t["closure"],
+        DETAIL="" if wall else fill(NEXT_DETAIL, LENGTH=str(BOARD_EXCERPT)),
     )
     return markdown(content)
 

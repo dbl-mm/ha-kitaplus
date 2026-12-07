@@ -15,9 +15,11 @@ Inoffizielle Home-Assistant-Integration für die **kitaplus Eltern-App** (eltern
 
 **Schnell zu:** [Installation](#installation) · [Einrichtung](#einrichtung-und-anmeldung) · [Bestellfristen](#bestellfristen) · [Blueprints](#blueprints) · [Dashboard](#dashboard-vorlagen) · [Hilfe](#fehlerbehebung) · [Wiki](https://github.com/dbl-mm/ha-kitaplus/wiki)
 
-## Neu in 0.6.1
+## Neu in 0.7.0
 
-- **Abmeldungen nachvollziehbar:** Geht die Sitzung verloren, hält die Integration fest, was passiert ist (Reparaturen, Protokoll, Diagnose-Datei), damit sich die Ursache eingrenzen lässt.
+- **Termine mit Beschreibung:** Der Text, den die Kita zu einem Termin schreibt, steht jetzt im Kalender (Beschreibung) und im Attribut `entries` von **Nächste Termine**. Die Dashboard-Karte „Als Nächstes“ zeigt eine Kurzfassung.
+- **Postfach mit allen Details:** Jede Nachricht bringt Text, Rückmeldefrist, „beantwortet“ und bei Umfragen die Optionen mit deiner Auswahl (Attribut `umfrage`). Die Postfach-Karte zeigt einen Textauszug und deine Antwort.
+- Davor (0.6.1): **Abmeldungen nachvollziehbar** (Reparaturen, Protokoll, Diagnose-Datei), Speiseplan bleibt nach einem Neustart erhalten, Schwarzes Brett mit Verlauf.
 - Davor (0.6.0): **Speiseplan aus dem PDF** (Option, experimentell) und der Sensor **Gruppe**.
 - Davor (0.5.0): **Öffnungszeiten**, optional **Ansprechpartner**, stabilere Anmeldung. Alles Weitere im [Changelog](CHANGELOG.md).
 
@@ -31,7 +33,7 @@ Inoffizielle Home-Assistant-Integration für die **kitaplus Eltern-App** (eltern
 
 - **Schwarzes Brett:** neuester Titel, die letzten 5 Beiträge als Attribut `posts`
 - **Postfach:** Anzahl der Nachrichten, die letzten 5 als Attribut `messages`; **Offene Rückmeldungen**: Nachrichten, die bestätigt werden müssen, mit Frist
-- **Kalender:** **Termine**, **Schließtage** (inkl. Feiertage) und pro Kind **Bestelltes Essen**; **Nächste Termine**: die nächsten Termine und Schließtage in einer Liste (Attribut `entries`)
+- **Kalender:** **Termine**, **Schließtage** (inkl. Feiertage) und pro Kind **Bestelltes Essen**; **Nächste Termine**: die nächsten Termine und Schließtage in einer Liste (Attribut `entries`, mit der Beschreibung des Termins)
 - **Kita:** **Heute geschlossen**, **Morgen geschlossen** (Attribut `reason` nennt den Grund, zum Beispiel „Brückentag“); pro Kind **Öffnungszeiten heute** (zum Beispiel `07:00–16:00`, „Geschlossen“ an Schließtagen, am Wochenende unbekannt; die ganze Woche im Attribut `week`)
 - **Speiseplan** (optional, experimentell): Gerichte pro Tag aus dem Speiseplan-PDF am Schwarzen Brett als **Speiseplan heute** und **Speiseplan morgen**, mit Alternative und Allergenen im Attribut (ohne Gewähr)
 - **Gruppe:** pro Kind die Stammgruppe, dazu wählbare Projektgruppen im Attribut

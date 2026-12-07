@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.7.0]
+### Neu
+- **Termine mit Beschreibung.** KitaPlus schickt zu vielen Terminen einen Text (zum Beispiel „Ab 04.11. starten wir mit dem Riesenmorgen …“). Die Integration hat ihn bisher nicht übernommen. Jetzt steht er als Beschreibung im Kalender **Termine** und im Attribut `beschreibung` der Einträge von **Nächste Termine**. Die Dashboard-Karte „Als Nächstes“ zeigt eine Kurzfassung (nicht auf dem Wand-Display).
+- **Postfach mit allen Details.** Das Attribut `messages` des Sensors **Postfach** enthält jetzt pro Nachricht zusätzlich `frist` (Rückmeldefrist), `bestaetigung_noetig`, `beantwortet` und bei Umfragen `umfrage` mit Frage, allen Optionen und deiner Auswahl (`gewaehlt`) sowie deinem Freitext. Die Postfach-Karte zeigt einen Textauszug und „Deine Antwort“. Wer sein Dashboard schon eingebaut hat, nimmt die neuen Karten aus `dashboards/cards/` oder erzeugt sie mit der Aktion `kitaplus.dashboard_yaml` neu.
+
 ## [0.6.1]
 ### Neu
 - **Abmeldungen nachvollziehbar machen.** Wird die Sitzung verloren, schreibt die Integration jetzt auf, **was** passiert ist: welche Abfrage abgelehnt wurde (Erneuerung oder normale Abfrage), die Meldung von KitaPlus, wann zuletzt alles funktioniert hat, bis wann das Token noch gültig war und welche Laufzeiten KitaPlus nennt. Das steht als Warnung im Protokoll (Filter `kitaplus`), im Text unter **Reparaturen** („Technischer Grund“), in der Diagnose-Datei und im (standardmäßig ausgeschalteten) Sensor **Sitzung gültig bis**. Es enthält keine Zugangsdaten und keine Token. Damit lässt sich die Ursache der Abmeldungen eingrenzen, statt zu raten.

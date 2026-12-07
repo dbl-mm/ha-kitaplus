@@ -31,6 +31,7 @@ from .helpers import (
     meals_on,
     order_status,
     pending_replies,
+    survey_of,
     upcoming_entries,
 )
 from .menu import MenuDay
@@ -86,6 +87,10 @@ def _messages_short(messages: list[Message], link: Linker) -> list[dict[str, Any
                 "titel": note.get("titel"),
                 "text": note.get("text") or "",
                 "attachments": _attachments(note.get("anhaenge"), link),
+                "frist": note.get("rueckmeldefrist"),
+                "bestaetigung_noetig": bool(note.get("istBestaetigungspflichtig")),
+                "beantwortet": bool(msg.get("istBeantwortet")),
+                "umfrage": survey_of(msg),
             }
         )
     return out

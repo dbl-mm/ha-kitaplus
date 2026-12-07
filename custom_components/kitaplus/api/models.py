@@ -6,7 +6,7 @@ surprise (a missing key, a different type) into a clear, translated error instea
 
 from __future__ import annotations
 
-from typing import NotRequired, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 
 class ParentAccountRef(TypedDict):
@@ -53,6 +53,7 @@ class Event(TypedDict, total=False):
     enddatum: str | None
     istSchliesstag: bool
     istFeiertag: bool
+    beschreibung: str | None  # the text the Kita wrote to the appointment
 
 
 class Order(TypedDict, total=False):
@@ -95,6 +96,22 @@ class BoardPost(TypedDict, total=False):
     anhaenge: list[Attachment]
 
 
+class SurveyOption(TypedDict, total=False):
+    id: int
+    text: str | None
+
+
+class Survey(TypedDict, total=False):
+    titel: str | None
+    hatFreitext: bool
+    umfrageAntwortoptionen: list[SurveyOption]
+
+
+class SurveyAnswer(TypedDict, total=False):
+    antworten: list[Any]  # ids of the chosen options, as text
+    freitext: str | None
+
+
 class Note(TypedDict, total=False):
     datum: str | None
     titel: str | None
@@ -102,6 +119,8 @@ class Note(TypedDict, total=False):
     istBestaetigungspflichtig: bool
     rueckmeldefrist: str | None
     anhaenge: list[Attachment]
+    umfrage: Survey | None
+    umfrageAntwort: SurveyAnswer | None  # only in a parent's own answer
 
 
 class Message(TypedDict, total=False):
@@ -109,6 +128,7 @@ class Message(TypedDict, total=False):
     abrufDatum: str | None
     istBeantwortet: bool
     nachricht: Note | None
+    unterNachrichtToEmpfaengerList: list[Message]  # the replies, the parent's own answers among them
 
 
 class OrderRules(TypedDict, total=False):
@@ -131,6 +151,7 @@ class UpcomingEntry(TypedDict):
     zeit: str | None  # HH:MM for timed entries, None for all-day entries
     titel: str
     schliesstag: bool  # closure day or public holiday
+    beschreibung: str  # what the Kita wrote to it, "" when nothing
 
 
 class MealEntry(TypedDict):

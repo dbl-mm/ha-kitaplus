@@ -574,3 +574,81 @@ async def test_a_child_without_meal_service_still_gets_a_group_and_no_meal_entit
     await setup_integration(hass, stack, async_get_children=kids, async_get_meals=[])
     assert hass.states.get("sensor.vorname_1_group").state == "Sterne"
     assert hass.states.get("sensor.vorname_1_meal_today") is None
+
+
+SURVEY_MESSAGE = {
+    "id": 5,
+    "abrufDatum": "2026-11-30T15:30:00",
+    "istBeantwortet": True,
+    "nachricht": {
+        "titel": "Bedarfsgruppe",
+        "text": "Am Montag, 08.02. wird eine Bedarfsgruppe angeboten.",
+        "rueckmeldefrist": "2026-12-18T00:00:00",
+        "istBestaetigungspflichtig": False,
+        "umfrage": {
+            "titel": "Bedarfsgruppe Rosenmontag",
+            "umfrageAntwortoptionen": [
+                {"id": 11, "text": "Mein Kind kommt am 08.02.2027"},
+                {"id": 12, "text": "Ich benötige keine Betreuung am 08.02.2027"},
+                {"id": 13, "text": "Mein Kind kommt am 09.02.2027"},
+            ],
+        },
+    },
+    "unterNachrichtToEmpfaengerList": [
+        {"nachricht": {"umfrageAntwort": {"antworten": ["11", "13"], "freitext": "  mit  Oma "}}}
+    ],
+}
+
+
+async def test_a_message_brings_its_deadline_its_answer_and_the_survey_with_the_chosen_options(
+    hass, stack
+) -> None:
+    plain = {"id": 6, "nachricht": {"titel": "Nur Text", "umfrage": {"umfrageAntwortoptionen": []}}}
+    await setup_integration(hass, stack, async_get_messages=[SURVEY_MESSAGE, plain])
+    first, second = hass.states.get("sensor.kitaplus_mailbox").attributes["messages"]
+    assert first["frist"] == "2026-12-18T00:00:00" and first["beantwortet"] is True
+    assert first["bestaetigung_noetig"] is False
+    survey = first["umfrage"]
+    assert survey["frage"] == "Bedarfsgruppe Rosenmontag" and survey["freitext"] == "mit Oma"
+    assert [(o["text"], o["gewaehlt"]) for o in survey["optionen"]] == [
+        ("Mein Kind kommt am 08.02.2027", True),
+        ("Ich benötige keine Betreuung am 08.02.2027", False),
+        ("Mein Kind kommt am 09.02.2027", True),
+    ]
+    assert second["umfrage"] is None and second["beantwortet"] is False
+
+
+async def test_the_description_of_an_appointment_is_in_the_calendar_and_the_next_dates(
+    hass, stack, freezer
+) -> None:
+    at(freezer, "2026-06-13T10:00:00")
+    events = [
+        {
+            "id": 1,
+            "name": "Riesenmorgen",
+            "beschreibung": "  Ab 04.11. starten wir.\nJeden Mittwoch.  ",
+            "startdatum": "2026-06-17T09:00:00",
+            "enddatum": "2026-06-17T10:00:00",
+        },
+        {
+            "id": 2,
+            "name": "Ohne Text",
+            "startdatum": "2026-06-18T09:00:00",
+            "enddatum": "2026-06-18T10:00:00",
+        },
+    ]
+    await setup_integration(hass, stack, async_get_events=events)
+    start = dt_util.now()
+    window = {"start_date_time": start.isoformat(), "end_date_time": (start + timedelta(days=10)).isoformat()}
+    result = await hass.services.async_call(
+        "calendar",
+        "get_events",
+        {"entity_id": "calendar.kitaplus_appointments", **window},
+        blocking=True,
+        return_response=True,
+    )
+    by_name = {e["summary"]: e for e in result["calendar.kitaplus_appointments"]["events"]}
+    assert by_name["Riesenmorgen"]["description"] == "Ab 04.11. starten wir.\nJeden Mittwoch."
+    assert "description" not in by_name["Ohne Text"] or not by_name["Ohne Text"]["description"]
+    entries = hass.states.get("sensor.kitaplus_upcoming_dates").attributes["entries"]
+    assert [e["beschreibung"] for e in entries[:2]] == ["Ab 04.11. starten wir.\nJeden Mittwoch.", ""]
