@@ -19,6 +19,7 @@ Unofficial Home Assistant integration for the **kitaplus parent app** (eltern.ki
 
 - **Appointments with their description:** the text the Kita writes to an appointment is now in the calendar (description) and in the `entries` attribute of **Upcoming dates**. The dashboard card "Coming up" shows a short version.
 - **Mailbox with all details:** every message brings its text, reply deadline, "answered" and, for surveys, the options with your choice (attribute `umfrage`). The mailbox card shows an excerpt and your answer.
+- **Clearer cards:** title, date and text are set apart, longer texts are cut later and only after whole words.
 - **Bulletin board with appointment and end:** posts show an attached appointment and until when they hang (attribute `posts`, board card).
 - Before (0.6.1): **sign-outs made traceable** (Repairs, log, diagnostics file), the menu plan survives a restart, bulletin board with history.
 - Before (0.6.0): **menu from the PDF** (option, experimental) and the **Group** sensor.
