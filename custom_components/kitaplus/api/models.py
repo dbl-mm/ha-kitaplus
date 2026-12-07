@@ -94,6 +94,10 @@ class BoardPost(TypedDict, total=False):
     titel: str | None
     text: str | None
     anhaenge: list[Attachment]
+    ende: str | None  # until when the post stays on the board
+    termin: Event | None  # an appointment attached to the post
+    projektgruppeId: int | None  # set when the post is meant for a project group only
+    nurElternbeirat: bool
 
 
 class SurveyOption(TypedDict, total=False):

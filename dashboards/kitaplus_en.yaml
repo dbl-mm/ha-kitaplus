@@ -161,7 +161,7 @@ views:
 
         **{{ (head if head else 'Untitled') | truncate(80, True, '…') }}**
         {% if p.datum %}
-        {{ dlabel(p.datum) }}
+        {{ dlabel(p.datum) }}{% if p.ende %} · until {{ dlabel(p.ende) }}{% endif %}
         {% endif -%}
         {%- set body = clean(p.text) | trim -%}
         {% if body %}
@@ -170,6 +170,12 @@ views:
         {% if files %}
         Attachment: {% for f in files %}{% set label = clean(f.name) | trim | truncate(80, True, '…') %}{% if f.url and f.url.startswith('/api/kitaplus/') %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ label }}</a>{% else %}{{ label }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
         {% endif -%}
+        {%- if p.termin -%}
+        {%- set begin = as_datetime(p.termin.beginn) | as_local -%}
+        {{ '
+        ' }}Appointment: **{{ dlabel(p.termin.beginn) }}, {{ begin.strftime('%H:%M') }}** · {{ clean(p.termin.name) | trim | truncate(80, True, '…') }}
+        {% endif %}
+
         {%- for o in posts[1:4] %}
         {% if loop.first %}
         ---
@@ -401,12 +407,18 @@ views:
 
         **{{ (head if head else 'Untitled') | truncate(80, True, '…') }}**
         {% if p.datum %}
-        {{ dlabel(p.datum) }}
+        {{ dlabel(p.datum) }}{% if p.ende %} · until {{ dlabel(p.ende) }}{% endif %}
         {% endif -%}
         {%- set files = (p.attachments or [])[:2] -%}
         {% if files %}
         Attachment: {% for f in files %}{% set label = clean(f.name) | trim | truncate(80, True, '…') %}{% if f.url and f.url.startswith('/api/kitaplus/') %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ label }}</a>{% else %}{{ label }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
         {% endif -%}
+        {%- if p.termin -%}
+        {%- set begin = as_datetime(p.termin.beginn) | as_local -%}
+        {{ '
+        ' }}Appointment: **{{ dlabel(p.termin.beginn) }}, {{ begin.strftime('%H:%M') }}** · {{ clean(p.termin.name) | trim | truncate(80, True, '…') }}
+        {% endif %}
+
         {%- for o in posts[1:4] %}
         {% if loop.first %}
         ---

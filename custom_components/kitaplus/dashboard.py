@@ -165,6 +165,8 @@ TEXT: dict[str, dict[str, Any]] = {
         "untitled": "Ohne Titel",
         "earlier": "Davor",
         "your_answer": "Deine Antwort",
+        "until": "bis",
+        "event": "Termin",
         "mailbox": "Postfach",
         "messages": "Nachrichten",
         "message_one": "Nachricht",
@@ -261,6 +263,8 @@ TEXT: dict[str, dict[str, Any]] = {
         "untitled": "Untitled",
         "earlier": "Earlier",
         "your_answer": "Your answer",
+        "until": "until",
+        "event": "Appointment",
         "mailbox": "Mailbox",
         "messages": "messages",
         "message_one": "message",
@@ -521,9 +525,10 @@ BOARD = """
 
 **{{ (head if head else '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}**
 {% if p.datum %}
-{{ dlabel(p.datum) }}
+{{ dlabel(p.datum) }}{% if p.ende %} · @@UNTIL@@ {{ dlabel(p.ende) }}{% endif %}
 {% endif -%}
 @@EXCERPT@@
+@@EVENT@@
 {%- for o in posts[1:4] %}
 {% if loop.first %}
 ---
@@ -533,6 +538,12 @@ BOARD = """
 {% endfor -%}
 {%- endif -%}
 """
+
+BOARD_EVENT = """
+{%- if p.termin -%}
+{%- set begin = as_datetime(p.termin.beginn) | as_local -%}
+{{ '\n' }}@@EVENT_LABEL@@: **{{ dlabel(p.termin.beginn) }}, {{ begin.strftime('%H:%M') }}@@CLOCK@@** · {{ clean(p.termin.name) | trim | truncate(@@TITLE@@, True, '…') }}
+{% endif %}"""
 
 EXCERPT = """
 {%- set body = clean(p.text) | trim -%}
@@ -804,6 +815,13 @@ def board_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[s
         NO_POST=t["no_post"],
         UNTITLED=t["untitled"],
         EARLIER=t["earlier"],
+        UNTIL=t["until"],
+        EVENT=fill(
+            BOARD_EVENT,
+            EVENT_LABEL=t["event"],
+            CLOCK=f" {t['clock']}" if t["clock"] else "",
+            TITLE=str(TITLE_LENGTH),
+        ),
         TITLE=str(TITLE_LENGTH),
         EXCERPT=excerpt,
     )

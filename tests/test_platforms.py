@@ -652,3 +652,35 @@ async def test_the_description_of_an_appointment_is_in_the_calendar_and_the_next
     assert "description" not in by_name["Ohne Text"] or not by_name["Ohne Text"]["description"]
     entries = hass.states.get("sensor.kitaplus_upcoming_dates").attributes["entries"]
     assert [e["beschreibung"] for e in entries[:2]] == ["Ab 04.11. starten wir.\nJeden Mittwoch.", ""]
+
+
+async def test_a_board_post_brings_its_appointment_its_end_and_who_it_is_for(hass, stack) -> None:
+    posts = [
+        {
+            "id": 1,
+            "datum": "2026-12-04T08:00:00",
+            "titel": "Überraschung",
+            "text": "Liebe Eltern",
+            "ende": "2026-12-07T12:00:00",
+            "projektgruppeId": 7,
+            "nurElternbeirat": True,
+            "termin": {
+                "name": " Nikolaus  ",
+                "startdatum": "2026-12-07T08:45:00",
+                "enddatum": "2026-12-07T09:45:00",
+                "beschreibung": " Kein Frühstück ",
+            },
+        },
+        {"id": 2, "datum": "2026-12-03T08:00:00", "titel": "Ohne", "termin": {"name": "ohne Datum"}},
+    ]
+    await setup_integration(hass, stack, async_get_board=posts)
+    first, second = hass.states.get("sensor.kitaplus_bulletin_board").attributes["posts"][:2]
+    assert first["ende"] == "2026-12-07T12:00:00" and first["projektgruppe"] and first["nur_elternbeirat"]
+    assert first["termin"] == {
+        "name": "Nikolaus",
+        "beginn": "2026-12-07T08:45:00",
+        "ende": "2026-12-07T09:45:00",
+        "beschreibung": "Kein Frühstück",
+    }
+    assert second["termin"] is None and not second["projektgruppe"] and not second["nur_elternbeirat"]
+    assert second["ende"] is None

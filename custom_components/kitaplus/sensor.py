@@ -19,7 +19,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from . import KitaPlusConfigEntry
-from .api.models import Attachment, BoardPost, Child, Contact, Hours, MealEntry, Message, UpcomingEntry
+from .api.models import Attachment, BoardPost, Child, Contact, Event, Hours, MealEntry, Message, UpcomingEntry
 from .const import CONF_MENU_PDF, CONF_PROJECT_GROUPS, CONF_SHOW_CONTACTS
 from .coordinator import KitaPlusCoordinator, KitaPlusData
 from .entity import KitaPlusChildEntity, KitaPlusEntity, async_add_when_new
@@ -63,6 +63,18 @@ def _attachments(items: list[Attachment] | None, link: Linker) -> list[dict[str,
     return out[:3]
 
 
+def _post_event(event: Event | None) -> dict[str, str | None] | None:
+    """The appointment attached to a post, reduced to what a card shows."""
+    if not event or not event.get("startdatum"):
+        return None
+    return {
+        "name": " ".join(str(event.get("name") or "").split()),
+        "beginn": event.get("startdatum"),
+        "ende": event.get("enddatum"),
+        "beschreibung": str(event.get("beschreibung") or "").strip()[:2000],
+    }
+
+
 def _board_short(posts: list[BoardPost], link: Linker) -> list[dict[str, Any]]:
     return [
         {
@@ -71,6 +83,10 @@ def _board_short(posts: list[BoardPost], link: Linker) -> list[dict[str, Any]]:
             "titel": post.get("titel"),
             "text": post.get("text") or "",
             "attachments": _attachments(post.get("anhaenge"), link),
+            "ende": post.get("ende"),
+            "termin": _post_event(post.get("termin")),
+            "projektgruppe": post.get("projektgruppeId") is not None,
+            "nur_elternbeirat": bool(post.get("nurElternbeirat")),
         }
         for post in posts[:_MAX_ITEMS]
     ]

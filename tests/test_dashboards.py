@@ -628,3 +628,28 @@ async def test_the_cards_show_a_short_description_and_the_answer_to_a_survey(has
     assert "Am Montag wird" in out and "<i>" not in out
     assert f"{t['your_answer']}: Mein Kind kommt am 08.02., Mein Kind kommt am 09.02." in out
     assert "Keine Betreuung" not in out and out.count(t["your_answer"]) == 1
+
+
+async def test_the_board_card_shows_the_appointment_and_until_when_the_post_hangs(
+    hass: HomeAssistant,
+) -> None:
+    t = gen.TEXT["de"]
+    post = {
+        "titel": "Überraschung",
+        "datum": "2026-12-04",
+        "text": "x",
+        "ende": "2026-12-11T11:00:00",
+        "termin": {
+            "name": "Nikolaus **Fest**",
+            "beginn": "2026-12-07T08:45:00",
+            "ende": "2026-12-07T09:45:00",
+        },
+    }
+    set_states(hass, board=("Überraschung", {"posts": [post]}))
+    out = Template(card_content("board", "Mia"), hass).async_render(parse_result=False)
+    assert f"{t['until']} Fr 11.12." in out
+    assert f"{t['event']}: **Mo 07.12., 08:45" in out and "Nikolaus Fest" in out and "**Fest" not in out
+    plain = {**post, "ende": None, "termin": None}
+    set_states(hass, board=("Überraschung", {"posts": [plain]}))
+    out = Template(card_content("board", "Mia"), hass).async_render(parse_result=False)
+    assert t["until"] not in out and t["event"] not in out

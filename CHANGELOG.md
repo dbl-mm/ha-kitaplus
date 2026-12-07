@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionier
 ### Neu
 - **Termine mit Beschreibung.** KitaPlus schickt zu vielen Terminen einen Text (zum Beispiel „Ab 04.11. starten wir mit dem Riesenmorgen …“). Die Integration hat ihn bisher nicht übernommen. Jetzt steht er als Beschreibung im Kalender **Termine** und im Attribut `beschreibung` der Einträge von **Nächste Termine**. Die Dashboard-Karte „Als Nächstes“ zeigt eine Kurzfassung (nicht auf dem Wand-Display).
 - **Postfach mit allen Details.** Das Attribut `messages` des Sensors **Postfach** enthält jetzt pro Nachricht zusätzlich `frist` (Rückmeldefrist), `bestaetigung_noetig`, `beantwortet` und bei Umfragen `umfrage` mit Frage, allen Optionen und deiner Auswahl (`gewaehlt`) sowie deinem Freitext. Die Postfach-Karte zeigt einen Textauszug und „Deine Antwort“. Wer sein Dashboard schon eingebaut hat, nimmt die neuen Karten aus `dashboards/cards/` oder erzeugt sie mit der Aktion `kitaplus.dashboard_yaml` neu.
+- **Schwarzes Brett mit allen Details.** Jeder Beitrag im Attribut `posts` bringt jetzt `termin` (ein am Beitrag hängender Termin mit Name, Beginn, Ende und Beschreibung), `ende` (bis wann der Beitrag hängt), `projektgruppe` (der Beitrag gilt nur für eine Projektgruppe) und `nur_elternbeirat`. Die Brett-Karte zeigt „bis Fr 11.12.“ und eine Zeile „Termin: Mo 07.12., 08:45 Uhr · Name“.
 
 ## [0.6.1]
 ### Neu
