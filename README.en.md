@@ -117,7 +117,7 @@ Fields of the setup:
 
 The integration asks KitaPlus at the set interval (every 30 minutes by default). One run consists of a few read requests: appointments for this and the next month, the meal plan for the next 14 days per child, bulletin board, mailbox and accounts. The list of children is reloaded only once a day. Before the first fetch after a restart, the access token is renewed with the stored refresh token. **No password** is needed for that.
 
-To fetch data outside the polling interval, run **Developer tools → Actions → Update entity** (`homeassistant.update_entity`) and select the KitaPlus **Mailbox** sensor for the account. This updates the account data and also works in automations.
+To fetch data outside the polling interval, run **Developer tools → Actions → Update entity** (`homeassistant.update_entity`) and select **any one** KitaPlus sensor of the account, for example **Mailbox**. You will not find the action by searching for "KitaPlus" because it belongs to Home Assistant itself. The whole account is always fetched: bulletin board, mailbox, appointments, meals and balance. The children's master data and the order deadline are read only once a day; reload the integration if you need those right away. The action also works in automations.
 
 "Today" and "tomorrow" values are recalculated at midnight, without a new request.
 
@@ -255,6 +255,8 @@ A deliberately calm dashboard in the new sections layout, using only built-in ca
 The action only reads: it creates nothing and sends nothing to KitaPlus. The language of the texts is the one of Home Assistant; the field *Language* lets you choose German or English. If a child joins later, run it again. After the setup Home Assistant shows you a hint about it once.
 
 Without the action there are templates to adapt yourself: **Heute** (today: one status card that says what matters, Kita, meals per child, board, mailbox, appointments, balance), **Wand** (wall: tablet, three columns) and **Kalender** (calendar). Plus single cards to paste into your own dashboard. Setup in two minutes: [dashboards/README.md](dashboards/README.md). The English file is [`dashboards/kitaplus_en.yaml`](dashboards/kitaplus_en.yaml). The design rules are in [docs/dashboards.md](docs/dashboards.md) (German). If you want a designer to style it: [designer briefing](docs/designer-briefing.md) (German).
+
+**iPhone and iPad:** there is also a [home screen widget for the Scriptable app](dashboards/scriptable/README.md) (German texts).
 
 ## Attachments (for example the menu plan)
 

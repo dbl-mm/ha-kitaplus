@@ -182,7 +182,7 @@
     "step": {
       "init": {
         "title": "Abfrageintervall",
-        "description": "Wie oft Home Assistant bei KitaPlus nachfragt, in Minuten (15 bis 240). Ein höherer Wert schont die KitaPlus-Server.",
+        "description": "Wie oft Home Assistant bei KitaPlus nachfragt, in Minuten (15 bis 240). Ein höherer Wert schont die KitaPlus-Server.\n\nSofort neue Daten? Führe die Home-Assistant-Aktion „Entität aktualisieren“ (homeassistant.update_entity) mit einem beliebigen KitaPlus-Sensor aus, zum Beispiel dem Postfach. Dabei wird das ganze Konto abgefragt, nicht nur dieser Sensor.",
         "data": {
           "scan_interval": "Intervall (Minuten)",
           "order_deadline_days": "Bestellfrist: Tage vor dem Essen",

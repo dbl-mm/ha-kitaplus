@@ -269,6 +269,8 @@ class KitaPlusClient:
                 data = await resp.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError) as err:
             raise KitaPlusConnectionError(str(err)) from err
+        except ValueError as err:  # for example an HTML error page with status 200
+            raise KitaPlusApiError(f"{path} did not answer with JSON") from err
         if not isinstance(data, dict) or not data.get("success", True):
             raise KitaPlusApiError(f"Unsuccessful response for {path}")
         return data

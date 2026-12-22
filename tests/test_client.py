@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+import re
 import time
 from pathlib import Path
 
@@ -504,3 +505,12 @@ async def test_the_lifetimes_kitaplus_sends_are_kept_for_diagnosis(client):
         )
         await client.async_login("a@b.de", "pw")
     assert (client.jwt_ttl, client.refresh_ttl) == (None, None), "unusable numbers are not invented"
+
+
+@pytest.mark.parametrize("body", ["<html>gateway</html>", ""])
+async def test_an_answer_that_is_not_json_is_reported_as_an_api_error(client, body):
+    client.set_tokens(Tokens(_jwt(time.time() + 3600), "r1", time.time() + 86400))
+    with aioresponses() as m:
+        m.get(re.compile(rf"{API_BASE_URL}/.*"), status=200, body=body)
+        with pytest.raises(KitaPlusApiError):
+            await client.async_get_accounts()

@@ -9,6 +9,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionier
 - **Postfach mit allen Details.** Das Attribut `messages` des Sensors **Postfach** enthält jetzt pro Nachricht zusätzlich `frist` (Rückmeldefrist), `bestaetigung_noetig`, `beantwortet` und bei Umfragen `umfrage` mit Frage, allen Optionen und deiner Auswahl (`gewaehlt`) sowie deinem Freitext. Die Postfach-Karte zeigt einen Textauszug und „Deine Antwort“. Wer sein Dashboard schon eingebaut hat, nimmt die neuen Karten aus `dashboards/cards/` oder erzeugt sie mit der Aktion `kitaplus.dashboard_yaml` neu.
 - **Schwarzes Brett mit allen Details.** Jeder Beitrag im Attribut `posts` bringt jetzt `termin` (ein am Beitrag hängender Termin mit Name, Beginn, Ende und Beschreibung), `ende` (bis wann der Beitrag hängt), `projektgruppe` (der Beitrag gilt nur für eine Projektgruppe) und `nur_elternbeirat`. Die Brett-Karte zeigt „bis Fr 11.12.“ und eine Zeile „Termin: Mo 07.12., 08:45 Uhr · Name“.
 - **Übersichtlichere Karten.** „Als Nächstes“, Postfach und Schwarzes Brett setzen Titel (fett), Datum (klein) und Text (als eingerückter Zitatblock) voneinander ab, Einträge sind durch eine Linie getrennt. Texte werden erst nach rund 320 Zeichen und nur noch nach einem ganzen Wort gekürzt („…“ mitten im Wort gibt es nicht mehr). Das Wand-Display bleibt kompakt. Wer die Karten schon eingebaut hat, ersetzt sie durch die neuen aus `dashboards/cards/`.
+- **Widget für iPhone und iPad.** In `dashboards/scriptable/` liegt ein Widget für die App Scriptable: nächster Termin, Schwarzes Brett, offene Rückmeldungen und Essen auf dem Home-Bildschirm.
+- **Sofort abrufen, besser erklärt.** Der Dialog unter **Konfigurieren** und das README sagen jetzt, wie du mit der Aktion **Entität aktualisieren** das ganze Konto außerhalb des Intervalls abfragst.
+
+### Sicherheit
+- **Neue Version von `pypdf` (7.3.1).** Die bisherige Version, mit der das Menüplan-PDF gelesen wird, hatte eine bekannte Schwachstelle: Ein präpariertes PDF konnte sehr viel Arbeitsspeicher belegen (CVE-2026-150312).
+
+### Behoben
+- Antwortet KitaPlus mit etwas anderem als JSON (zum Beispiel mit einer Fehlerseite), gilt das jetzt als normaler Abruffehler. Bisher konnte dabei das Öffnen eines Anhangs oder der Abruf mit Menüplan unerwartet abbrechen.
 
 ## [0.6.1]
 ### Neu
