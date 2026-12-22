@@ -117,6 +117,8 @@ Felder der Einrichtung:
 
 Die Integration fragt KitaPlus im eingestellten Intervall ab (Standard alle 30 Minuten). Ein Durchlauf besteht aus wenigen Lese-Abfragen: Termine für diesen und den nächsten Monat, der Speiseplan der nächsten 14 Tage je Kind, Schwarzes Brett, Postfach und Konten. Die Kinderliste wird nur einmal pro Tag neu geladen. Vor dem ersten Abruf nach einem Neustart wird das Zugriffstoken mit dem gespeicherten Refresh-Token erneuert. Dabei ist **kein Passwort** nötig.
 
+Für einen Abruf außerhalb des Intervalls führe **Entwicklerwerkzeuge → Aktionen → Entität aktualisieren** (`homeassistant.update_entity`) aus und wähle den KitaPlus-Sensor **Postfach** des gewünschten Kontos. Die Aktion aktualisiert die Daten des Kontos und lässt sich auch in Automationen verwenden.
+
 „Heute“- und „Morgen“-Werte werden um Mitternacht neu berechnet, ohne dass eine neue Abfrage nötig ist.
 
 ## Bestellfristen
@@ -261,6 +263,8 @@ von einem Designer gestalten lassen möchtest: [Briefing für Designer](docs/des
 ## Anhänge (zum Beispiel der Menüplan)
 
 Ist an einem Beitrag am Schwarzen Brett oder an einer Nachricht eine Datei angehängt (oft der Menüplan als PDF), zeigt das Dashboard beim neuesten Beitrag „Anhang: …“ als Link. Er öffnet die Datei in einem neuen Tab, die Integration holt sie dafür mit deiner Anmeldung bei KitaPlus. Die Links sind von Home Assistant **signiert und laufen ab**, sie sind keine dauerhaften öffentlichen Adressen. Angezeigt werden PDF und Bilder, andere Dateitypen werden nur zum Download angeboten. Die Namen stehen auch im Attribut `attachments` der Sensoren **Schwarzes Brett** und **Postfach**.
+
+Mit **Anhänge immer herunterladen** unter **Konfigurieren** liefert KitaPlus auch Bilder und PDFs als Download aus. Damit kannst du sie z. B. auf Android in der Galerie oder einer PDF-App öffnen und zoomen.
 
 ## Häufige Fragen (FAQ)
 

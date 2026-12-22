@@ -9,8 +9,9 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.kitaplus.api.exceptions import KitaPlusApiError
 from custom_components.kitaplus.attachments import attachment_ids, signed_link
+from custom_components.kitaplus.const import CONF_DOWNLOAD_ATTACHMENTS
 
-from .common import CLIENT, setup_integration
+from .common import CLIENT, make_entry, setup_integration
 
 PDF = (b"%PDF-1.4 test", "application/pdf", "Menü plan?.pdf")
 
@@ -22,9 +23,11 @@ def post(files):
 FILES = [{"id": 7, "name": "Menüplan", "istDateiVorhanden": True}]
 
 
-async def open_file(hass, hass_client, path, answer=PDF, side_effect=None):
+async def open_file(hass, hass_client, path, answer=PDF, side_effect=None, *, options=None):
     with ExitStack() as stack:
-        entry = await setup_integration(hass, stack, async_get_board=[post(FILES)])
+        entry = await setup_integration(
+            hass, stack, entry=make_entry(options=options), async_get_board=[post(FILES)]
+        )
         mock = stack.enter_context(
             patch(f"{CLIENT}.async_get_file", AsyncMock(return_value=answer, side_effect=side_effect))
         )
@@ -42,6 +45,22 @@ async def test_a_listed_file_is_delivered_inline_with_safe_headers(hass: HomeAss
     assert "sandbox" in response.headers["Content-Security-Policy"]
     assert response.headers["Cache-Control"] == "private, no-store"
     mock.assert_awaited_once()
+
+
+@pytest.mark.parametrize("answer", [PDF, (b"png", "image/png", "bild.png")])
+async def test_download_option_keeps_the_file_type_and_safe_headers(hass, hass_client, answer) -> None:
+    response, _, _ = await open_file(
+        hass,
+        hass_client,
+        "/api/kitaplus/attachment/{entry}/board/7",
+        answer,
+        options={CONF_DOWNLOAD_ATTACHMENTS: True},
+    )
+    assert response.status == 200 and await response.read() == answer[0]
+    assert response.headers["Content-Type"] == answer[1]
+    assert response.headers["Content-Disposition"].startswith("attachment;")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert "sandbox" in response.headers["Content-Security-Policy"]
 
 
 async def test_a_file_that_is_not_attached_to_anything_is_not_delivered(

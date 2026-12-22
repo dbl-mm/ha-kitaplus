@@ -117,6 +117,8 @@ Fields of the setup:
 
 The integration asks KitaPlus at the set interval (every 30 minutes by default). One run consists of a few read requests: appointments for this and the next month, the meal plan for the next 14 days per child, bulletin board, mailbox and accounts. The list of children is reloaded only once a day. Before the first fetch after a restart, the access token is renewed with the stored refresh token. **No password** is needed for that.
 
+To fetch data outside the polling interval, run **Developer tools → Actions → Update entity** (`homeassistant.update_entity`) and select the KitaPlus **Mailbox** sensor for the account. This updates the account data and also works in automations.
+
 "Today" and "tomorrow" values are recalculated at midnight, without a new request.
 
 ## Order deadlines
@@ -257,6 +259,8 @@ Without the action there are templates to adapt yourself: **Heute** (today: one 
 ## Attachments (for example the menu plan)
 
 If a file is attached to a bulletin board post or a message (often the menu plan as a PDF), the dashboard shows "Anhang: …" (attachment) as a link on the latest post. It opens the file in a new tab; the integration fetches it with your KitaPlus sign-in. The links are **signed by Home Assistant and expire**, they are not permanent public addresses. PDFs and images are displayed, other file types are only offered as a download. The names are also in the attribute `attachments` of the **Bulletin board** and **Mailbox** sensors.
+
+Enable **Always download attachments** under **Configure** to download images and PDFs too. On Android, you can then open them in your gallery or PDF app and zoom in.
 
 ## FAQ
 

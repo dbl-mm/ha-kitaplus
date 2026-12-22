@@ -1,15 +1,18 @@
 """Load the whole integration against the anonymised fixtures (no network)."""
 
+from contextlib import ExitStack
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.kitaplus.api.exceptions import KitaPlusAuthError
 from custom_components.kitaplus.const import DOMAIN
 
+from .common import setup_integration
 from .conftest import load
 
 CLIENT = "custom_components.kitaplus.api.client.KitaPlusClient"
@@ -64,6 +67,19 @@ async def test_setup_creates_entities(hass: HomeAssistant) -> None:
     assert any(i.startswith("binary_sensor.") for i in ids)
     assert len([i for i in ids if i.startswith("sensor.")]) >= 5
     assert hass.states.get("sensor.kitaplus_mailbox").state == str(len(load("getNachrichten")["data"]))
+
+
+async def test_updating_the_mailbox_refreshes_the_account(hass: HomeAssistant) -> None:
+    assert await async_setup_component(hass, "homeassistant", {})
+    with ExitStack() as stack:
+        entry = await setup_integration(hass, stack)
+        assert entry.runtime_data.data.board
+        get_board = stack.enter_context(patch(f"{CLIENT}.async_get_board", return_value=[]))
+        await hass.services.async_call(
+            "homeassistant", "update_entity", {"entity_id": "sensor.kitaplus_mailbox"}, blocking=True
+        )
+    get_board.assert_awaited_once()
+    assert entry.runtime_data.data.board == []
 
 
 async def test_auth_error_starts_reauth_and_does_not_retry(hass: HomeAssistant) -> None:
