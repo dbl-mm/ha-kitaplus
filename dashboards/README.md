@@ -18,6 +18,8 @@ Gebaut im Sections-Layout, nur mit **eingebauten Karten** (nichts zusätzlich in
 
 > **Version:** Jede Datei beginnt mit einem Kommentar „Version X · benötigt KitaPlus ab Y“. Ist X höher als bei deiner eingefügten Fassung, lohnt sich ein erneutes Einfügen, nachdem du die Integration aktualisiert hast.
 
+**Home-Bildschirm (iPhone, iPad):** [Widget für die App Scriptable](scriptable/README.md).
+
 ## Vorschau
 
 > Entwurf des Designs (Mockups mit erfundenen Daten). In deinem Home Assistant wirkt es etwas schlichter, weil Farben, Schriften und Rundungen von deinem Theme kommen. Echte Bildschirmfotos folgen.

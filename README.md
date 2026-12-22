@@ -117,7 +117,7 @@ Felder der Einrichtung:
 
 Die Integration fragt KitaPlus im eingestellten Intervall ab (Standard alle 30 Minuten). Ein Durchlauf besteht aus wenigen Lese-Abfragen: Termine für diesen und den nächsten Monat, der Speiseplan der nächsten 14 Tage je Kind, Schwarzes Brett, Postfach und Konten. Die Kinderliste wird nur einmal pro Tag neu geladen. Vor dem ersten Abruf nach einem Neustart wird das Zugriffstoken mit dem gespeicherten Refresh-Token erneuert. Dabei ist **kein Passwort** nötig.
 
-Für einen Abruf außerhalb des Intervalls führe **Entwicklerwerkzeuge → Aktionen → Entität aktualisieren** (`homeassistant.update_entity`) aus und wähle den KitaPlus-Sensor **Postfach** des gewünschten Kontos. Die Aktion aktualisiert die Daten des Kontos und lässt sich auch in Automationen verwenden.
+Für einen Abruf außerhalb des Intervalls führe **Entwicklerwerkzeuge → Aktionen → Entität aktualisieren** (`homeassistant.update_entity`) aus und wähle **einen beliebigen** KitaPlus-Sensor des gewünschten Kontos, zum Beispiel **Postfach**. In den Aktionen findest du sie nicht unter „KitaPlus“, weil sie zu Home Assistant selbst gehört. Es wird immer das ganze Konto abgefragt: Schwarzes Brett, Postfach, Termine, Essen und Kontostand. Die Stammdaten der Kinder und die Bestellfrist werden nur einmal am Tag neu gelesen; willst du auch die sofort, lade die Integration neu. Die Aktion lässt sich auch in Automationen verwenden.
 
 „Heute“- und „Morgen“-Werte werden um Mitternacht neu berechnet, ohne dass eine neue Abfrage nötig ist.
 
@@ -259,6 +259,8 @@ Ohne die Aktion gibt es die Vorlagen zum Selbst-Anpassen:
 **Kalender**. Dazu einzelne Karten zum Einfügen in dein eigenes Dashboard. Einbau in zwei Minuten:
 [dashboards/README.md](dashboards/README.md). Die Gestaltungsregeln stehen in [docs/dashboards.md](docs/dashboards.md). Wenn du es
 von einem Designer gestalten lassen möchtest: [Briefing für Designer](docs/designer-briefing.md).
+
+**iPhone und iPad:** Für den Home-Bildschirm gibt es außerdem ein [Widget für die App Scriptable](dashboards/scriptable/README.md).
 
 ## Anhänge (zum Beispiel der Menüplan)
 
