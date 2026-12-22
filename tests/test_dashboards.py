@@ -589,24 +589,37 @@ async def test_the_menu_card_renders_the_dish_the_alternative_and_a_missing_plan
     assert "Tomorrow:** No plan" in out
 
 
-async def test_the_cards_show_a_short_description_and_the_answer_to_a_survey(hass: HomeAssistant) -> None:
+async def test_the_cards_set_title_date_text_and_answer_apart(hass: HomeAssistant) -> None:
     t = gen.TEXT["de"]
+    long_text = "Wort " * 120
     entries = [
         {
             "datum": "2026-11-02",
             "zeit": "09:00",
             "titel": "Riesenmorgen",
             "schliesstag": False,
-            "beschreibung": "**Ab** <b>04.11.</b> starten wir. " + "wort " * 60,
+            "beschreibung": "**Ab** <b>04.11.</b> starten wir. " + long_text,
         },
         {"datum": "2026-11-03", "zeit": None, "titel": "Ohne", "schliesstag": False, "beschreibung": ""},
     ]
     set_states(hass, upcoming=("Riesenmorgen", {"entries": entries}))
     out = Template(card_content("next", "Mia"), hass).async_render(parse_result=False)
-    assert "starten wir." in out and "<b>" not in out and "**Ab" not in out and "…" in out
-    assert out.count("<small>") == 1, "no empty line for an appointment without text"
+    assert re.search(r"\*\*Riesenmorgen\*\*\n<small>Mo 02\.11\. · 09:00 Uhr</small>\n\n+> ", out), (
+        "title, date, quote"
+    )
+    assert "starten wir." in out and "<b>" not in out and "**Ab" not in out
+    assert len(re.findall(r"^> ", out, re.M)) == 1, "no empty quote for an appointment without text"
+    assert re.search(r"\n\n+---\n\n+\*\*Ohne\*\*", out), (
+        "a rule between entries; blank lines keep it from a heading"
+    )
+    assert out.rstrip().endswith("</small>") and out.count("---") == 1
+    shown = re.search(r"^> (.*)$", out, re.M).group(1)
+    assert shown.endswith(" …") and len(shown) <= gen.FULL_TEXT + 4, (
+        "cut after a whole word, not in the middle"
+    )
+    assert not shown.removesuffix(" …").endswith("Wor"), "never inside a word"
     wall = Template(card_content("next", "Mia", wall=True), hass).async_render(parse_result=False)
-    assert "<small>" not in wall, "the wall display stays short"
+    assert not re.search(r"^> ", wall, re.M) and "---" not in wall, "the wall display stays one line per date"
 
     message = {
         "id": 5,
@@ -625,9 +638,10 @@ async def test_the_cards_show_a_short_description_and_the_answer_to_a_survey(has
     plain = {"id": 6, "titel": "Nur Text", "datum": "2026-11-29", "text": "", "umfrage": None}
     set_states(hass, mailbox=("2", {"messages": [message, plain]}), pending=("0", {"messages": []}))
     out = Template(card_content("mail", "Mia"), hass).async_render(parse_result=False)
-    assert "Am Montag wird" in out and "<i>" not in out
-    assert f"{t['your_answer']}: Mein Kind kommt am 08.02., Mein Kind kommt am 09.02." in out
+    assert "> Am Montag wird" in out and "<i>" not in out
+    assert f"✓ {t['your_answer']}: <b>Mein Kind kommt am 08.02. · Mein Kind kommt am 09.02.</b>" in out
     assert "Keine Betreuung" not in out and out.count(t["your_answer"]) == 1
+    assert re.search(r"\n\n+---\n\n+\*\*Nur Text\*\*", out)
 
 
 async def test_the_board_card_shows_the_appointment_and_until_when_the_post_hangs(

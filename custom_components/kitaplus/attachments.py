@@ -24,7 +24,7 @@ from homeassistant.components.http import HomeAssistantView  # type: ignore[attr
 from homeassistant.components.http.auth import async_sign_path
 
 from .api.exceptions import KitaPlusError
-from .const import DOMAIN
+from .const import CONF_DOWNLOAD_ATTACHMENTS, DOMAIN
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 URL_BASE = "/api/kitaplus/attachment"
-# Shown inline in the browser. Everything else is offered as a download, never opened.
+# Shown inline by default. Everything else is always offered as a download.
 INLINE_TYPES = {"application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif"}
 # Office and text documents are offered as a download with their real type. Without it Android (Companion
 # App) derives the file extension from the type and turns "plan.docx" into "plan.bin". The list is short on
@@ -145,11 +145,12 @@ class KitaPlusAttachmentView(HomeAssistantView):
             else:
                 _, content, content_type, filename = cached
 
-        inline = content_type in INLINE_TYPES
+        inline_type = content_type in INLINE_TYPES
+        inline = inline_type and not entry.options.get(CONF_DOWNLOAD_ATTACHMENTS, False)
         safe = _SAFE_NAME.sub("_", filename).strip("._") or "file"
         return web.Response(
             body=content,
-            content_type=content_type if inline else download_type(content_type, filename),
+            content_type=content_type if inline_type else download_type(content_type, filename),
             headers={
                 "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{safe}"',
                 "X-Content-Type-Options": "nosniff",

@@ -1,4 +1,4 @@
-# KitaPlus-Dashboard (Vorlage) · Version 0.7.0b1 · benötigt KitaPlus ab 0.5.0
+# KitaPlus-Dashboard (Vorlage) · Version 0.7.0b2 · benötigt KitaPlus ab 0.5.0
 type: markdown
 content: |
   {%- set wd = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] -%}
@@ -22,11 +22,12 @@ content: |
 
   **{{ (head if head else 'Ohne Titel') | truncate(80, True, '…') }}**
   {% if p.datum %}
-  {{ dlabel(p.datum) }}{% if p.ende %} · bis {{ dlabel(p.ende) }}{% endif %}
+  <small>{{ dlabel(p.datum) }}{% if p.ende %} · bis {{ dlabel(p.ende) }}{% endif %}</small>
   {% endif -%}
   {%- set body = clean(p.text) | trim -%}
   {% if body %}
-  {{ body | truncate(100, True, '…') }}
+
+  > {{ body | truncate(320, False, ' …') }}
   {% endif -%}{%- set files = (p.attachments or [])[:2] -%}
   {% if files %}
   Anhang: {% for f in files %}{% set label = clean(f.name) | trim | truncate(80, True, '…') %}{% if f.url and f.url.startswith('/api/kitaplus/') %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ label }}</a>{% else %}{{ label }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
@@ -42,6 +43,6 @@ content: |
   ---
   <small>Davor</small>
   {% endif %}
-  **{{ dlabel(o.datum) if o.datum else '' }}** · {{ (clean(o.titel) | trim or 'Ohne Titel') | truncate(80, True, '…') }}
+  **{{ (clean(o.titel) | trim or 'Ohne Titel') | truncate(80, True, '…') }}** · <small>{{ dlabel(o.datum) if o.datum else '' }}</small>
   {% endfor -%}
   {%- endif -%}

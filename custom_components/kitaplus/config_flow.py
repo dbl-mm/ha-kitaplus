@@ -51,6 +51,7 @@ from .const import (
     CONF_DEADLINE_DAYS,
     CONF_DEADLINE_TIME,
     CONF_DEADLINE_WORKDAYS,
+    CONF_DOWNLOAD_ATTACHMENTS,
     CONF_EMAIL,
     CONF_LEAD_MINUTES,
     CONF_MENU_KEYWORD,
@@ -343,6 +344,9 @@ class KitaPlusOptionsFlow(OptionsFlowWithReload):
                     ): BooleanSelector(),
                     vol.Optional(
                         CONF_SHOW_CONTACTS, default=current.get(CONF_SHOW_CONTACTS, False)
+                    ): BooleanSelector(),
+                    vol.Optional(
+                        CONF_DOWNLOAD_ATTACHMENTS, default=current.get(CONF_DOWNLOAD_ATTACHMENTS, False)
                     ): BooleanSelector(),
                     vol.Optional(
                         CONF_LEAD_MINUTES, default=current.get(CONF_LEAD_MINUTES, DEFAULT_LEAD_MINUTES)

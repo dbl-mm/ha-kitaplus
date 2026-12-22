@@ -19,6 +19,7 @@ Inoffizielle Home-Assistant-Integration für die **kitaplus Eltern-App** (eltern
 
 - **Termine mit Beschreibung:** Der Text, den die Kita zu einem Termin schreibt, steht jetzt im Kalender (Beschreibung) und im Attribut `entries` von **Nächste Termine**. Die Dashboard-Karte „Als Nächstes“ zeigt eine Kurzfassung.
 - **Postfach mit allen Details:** Jede Nachricht bringt Text, Rückmeldefrist, „beantwortet“ und bei Umfragen die Optionen mit deiner Auswahl (Attribut `umfrage`). Die Postfach-Karte zeigt einen Textauszug und deine Antwort.
+- **Übersichtlichere Karten:** Titel, Datum und Text sind voneinander abgesetzt, längere Texte werden erst später und nur nach ganzen Wörtern gekürzt.
 - **Schwarzes Brett mit Termin und Ende:** Beiträge zeigen einen angehängten Termin und bis wann sie hängen (Attribut `posts`, Brett-Karte).
 - Davor (0.6.1): **Abmeldungen nachvollziehbar** (Reparaturen, Protokoll, Diagnose-Datei), Speiseplan bleibt nach einem Neustart erhalten, Schwarzes Brett mit Verlauf.
 - Davor (0.6.0): **Speiseplan aus dem PDF** (Option, experimentell) und der Sensor **Gruppe**.
@@ -115,6 +116,8 @@ Felder der Einrichtung:
 ## Datenaktualisierung
 
 Die Integration fragt KitaPlus im eingestellten Intervall ab (Standard alle 30 Minuten). Ein Durchlauf besteht aus wenigen Lese-Abfragen: Termine für diesen und den nächsten Monat, der Speiseplan der nächsten 14 Tage je Kind, Schwarzes Brett, Postfach und Konten. Die Kinderliste wird nur einmal pro Tag neu geladen. Vor dem ersten Abruf nach einem Neustart wird das Zugriffstoken mit dem gespeicherten Refresh-Token erneuert. Dabei ist **kein Passwort** nötig.
+
+Für einen Abruf außerhalb des Intervalls führe **Entwicklerwerkzeuge → Aktionen → Entität aktualisieren** (`homeassistant.update_entity`) aus und wähle den KitaPlus-Sensor **Postfach** des gewünschten Kontos. Die Aktion aktualisiert die Daten des Kontos und lässt sich auch in Automationen verwenden.
 
 „Heute“- und „Morgen“-Werte werden um Mitternacht neu berechnet, ohne dass eine neue Abfrage nötig ist.
 
@@ -260,6 +263,8 @@ von einem Designer gestalten lassen möchtest: [Briefing für Designer](docs/des
 ## Anhänge (zum Beispiel der Menüplan)
 
 Ist an einem Beitrag am Schwarzen Brett oder an einer Nachricht eine Datei angehängt (oft der Menüplan als PDF), zeigt das Dashboard beim neuesten Beitrag „Anhang: …“ als Link. Er öffnet die Datei in einem neuen Tab, die Integration holt sie dafür mit deiner Anmeldung bei KitaPlus. Die Links sind von Home Assistant **signiert und laufen ab**, sie sind keine dauerhaften öffentlichen Adressen. Angezeigt werden PDF und Bilder, andere Dateitypen werden nur zum Download angeboten. Die Namen stehen auch im Attribut `attachments` der Sensoren **Schwarzes Brett** und **Postfach**.
+
+Mit **Anhänge immer herunterladen** unter **Konfigurieren** liefert KitaPlus auch Bilder und PDFs als Download aus. Damit kannst du sie z. B. auf Android in der Galerie oder einer PDF-App öffnen und zoomen.
 
 ## Häufige Fragen (FAQ)
 

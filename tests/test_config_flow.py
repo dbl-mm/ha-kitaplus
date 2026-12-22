@@ -299,14 +299,17 @@ async def test_reauth_is_refused_during_the_pause(hass: HomeAssistant) -> None:
     login.assert_not_called()
 
 
-async def test_options_flow_saves_a_valid_interval(hass: HomeAssistant) -> None:
+async def test_options_flow_saves_a_valid_interval_and_download_preference(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(domain=DOMAIN, unique_id="a@b.de", data={"email": "a@b.de", "client_id": "c"})
     entry.add_to_hass(hass)
     form = await hass.config_entries.options.async_init(entry.entry_id)
     assert form["type"] is FlowResultType.FORM
-    done = await hass.config_entries.options.async_configure(form["flow_id"], {"scan_interval": 60})
+    done = await hass.config_entries.options.async_configure(
+        form["flow_id"], {"scan_interval": 60, "download_attachments": True}
+    )
     assert done["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options["scan_interval"] == 60
+    assert entry.options["download_attachments"] is True
 
 
 async def test_a_new_entry_asks_for_the_dashboard_hint_but_a_reauth_does_not(hass: HomeAssistant) -> None:

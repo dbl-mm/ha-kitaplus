@@ -193,7 +193,8 @@
           "reminder_lead_minutes": "Erinnerung vor der Frist (Minuten)",
           "menu_from_pdf": "Experimentell: Gerichte aus dem Menüplan-PDF lesen",
           "menu_keyword": "Speiseplan: Suchbegriff",
-          "project_groups": "Projektgruppen anzeigen"
+          "project_groups": "Projektgruppen anzeigen",
+          "download_attachments": "Anhänge immer herunterladen"
         },
         "data_description": {
           "scan_interval": "Wie oft Home Assistant bei KitaPlus nach neuen Daten fragt. Weniger als 15 Minuten ist nicht erlaubt.",
@@ -205,7 +206,8 @@
           "reminder_lead_minutes": "Wie lange vor der Frist das Ereignis kitaplus_order_deadline ausgelöst wird, falls der Tag noch nicht bestellt ist. 0 schaltet es aus.",
           "menu_from_pdf": "Liest die Gerichte aus einer PDF am Schwarzen Brett (zum Beispiel „Menüplan 23.-27. November“). Funktioniert nur für Pläne mit erkennbarem Aufbau (Datum, dann Mo., Di., … mit Gericht). Erkennt die Integration den Aufbau nicht, zeigt sie nichts an. Angaben ohne Gewähr.",
           "menu_keyword": "Ein Beitrag am Schwarzen Brett wird gelesen, wenn dieses Wort in Titel, Text oder Anhangsname steht (ohne Beachtung der Groß-/Kleinschreibung). Standard: Mittagessen.",
-          "project_groups": "Zusätzliche Gruppen deines Kindes in KitaPlus, zum Beispiel für ein Projekt oder eine Telefonliste. Nur die hier gewählten stehen im Attribut project_groups des Sensors „Gruppe“. Die Stammgruppe zeigt der Sensor immer. Ohne Auswahl bleibt das Attribut leer."
+          "project_groups": "Zusätzliche Gruppen deines Kindes in KitaPlus, zum Beispiel für ein Projekt oder eine Telefonliste. Nur die hier gewählten stehen im Attribut project_groups des Sensors „Gruppe“. Die Stammgruppe zeigt der Sensor immer. Ohne Auswahl bleibt das Attribut leer.",
+          "download_attachments": "Bilder und PDFs aus dem Schwarzen Brett und dem Postfach als Download anbieten. Standardmäßig aus."
         }
       }
     }

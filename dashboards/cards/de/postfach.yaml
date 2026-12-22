@@ -1,4 +1,4 @@
-# KitaPlus-Dashboard (Vorlage) · Version 0.7.0b1 · benötigt KitaPlus ab 0.5.0
+# KitaPlus-Dashboard (Vorlage) · Version 0.7.0b2 · benötigt KitaPlus ab 0.5.0
 type: markdown
 content: |
   {%- set wd = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] -%}
@@ -18,19 +18,22 @@ content: |
   ### <ha-icon icon="mdi:email-outline"></ha-icon> Postfach · {{ count }} {{ 'Nachricht' if count == 1 else 'Nachrichten' }}
   {% for m in items[:2] %}
   {%- set head = clean(m.titel) | trim -%}
-  {%- set due = namespace(value='') -%}
-  {%- for r in replies if r.id == m.id and r.frist -%}{%- set due.value = r.frist -%}{%- endfor %}
-
-  **{{ (head if head else 'Ohne Titel') | truncate(80, True, '…') }}**
-  {{ dlabel(m.datum) if m.datum else '' }}{% if due.value %} · **Rückmeldung bis {{ dlabel(due.value) }}**{% elif false %} · keine Rückmeldung offen{% endif %}
   {%- set body = clean(m.text) | trim -%}
-  {% if body %}
-  {{ body | truncate(100, True, '…') }}
-  {% endif %}
+  {%- set due = namespace(value='') -%}
+  {%- for r in replies if r.id == m.id and r.frist -%}{%- set due.value = r.frist -%}{%- endfor -%}
   {%- set picked = namespace(items=[]) -%}
-  {%- for o in (m.umfrage.optionen if m.umfrage else []) if o.gewaehlt -%}{%- set picked.items = picked.items + [clean(o.text) | trim] -%}{%- endfor -%}
-  {% if picked.items %}
-  <small>Deine Antwort: {{ picked.items | join(', ') | truncate(100, True, '…') }}</small>
+  {%- for o in (m.umfrage.optionen if m.umfrage else []) if o.gewaehlt -%}{%- set picked.items = picked.items + [clean(o.text) | trim] -%}{%- endfor %}
+  {% if not loop.first %}
+  ---
   {% endif %}
+  **{{ (head if head else 'Ohne Titel') | truncate(80, True, '…') }}**
+  <small>{{ dlabel(m.datum) if m.datum else '' }}{% if due.value %} · <b>Rückmeldung bis {{ dlabel(due.value) }}</b>{% endif %}</small>
+  {% if body %}
 
+  > {{ body | truncate(320, False, ' …') }}
+  {% endif %}
+  {% if picked.items %}
+
+  <small>✓ Deine Antwort: <b>{{ picked.items | join(' · ') | truncate(320, False, ' …') }}</b></small>
+  {% endif %}
   {% endfor -%}

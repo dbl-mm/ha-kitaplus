@@ -40,6 +40,7 @@ CONF_LEAD_MINUTES = "reminder_lead_minutes"
 # Whether Saturdays and Sundays count as "Kita closed" (off by default: only closure days and holidays do).
 CONF_WEEKEND_CLOSED = "weekend_closed"
 CONF_SHOW_CONTACTS = "show_contacts"
+CONF_DOWNLOAD_ATTACHMENTS = "download_attachments"
 WEEKEND_REASON = {"de": "Wochenende", "en": "Weekend"}
 # Experimental: read the dishes from the weekly menu plan PDF (see menu.py).
 CONF_PROJECT_GROUPS = "project_groups"

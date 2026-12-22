@@ -282,7 +282,8 @@ TEXT: dict[str, dict[str, Any]] = {
 
 # Plain signs: an inline <ha-icon> grows to the size of the heading in Home Assistant, a sign stays text-sized.
 ICON = {"ordered": "✓", "open": "○", "missed": "✕", "not_offered": "–"}
-BOARD_EXCERPT = 100  # characters: about two lines on a phone
+BOARD_EXCERPT = 100  # characters: about two lines on a phone (the wall display)
+FULL_TEXT = 320  # characters of a description or message text on the full cards, cut after a whole word
 TITLE_LENGTH = 80  # about two lines
 WORD_LENGTH = 24  # longer words (web addresses) are cut so they cannot break the layout
 
@@ -525,7 +526,7 @@ BOARD = """
 
 **{{ (head if head else '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}**
 {% if p.datum %}
-{{ dlabel(p.datum) }}{% if p.ende %} · @@UNTIL@@ {{ dlabel(p.ende) }}{% endif %}
+<small>{{ dlabel(p.datum) }}{% if p.ende %} · @@UNTIL@@ {{ dlabel(p.ende) }}{% endif %}</small>
 {% endif -%}
 @@EXCERPT@@
 @@EVENT@@
@@ -534,7 +535,7 @@ BOARD = """
 ---
 <small>@@EARLIER@@</small>
 {% endif %}
-**{{ dlabel(o.datum) if o.datum else '' }}** · {{ (clean(o.titel) | trim or '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}
+**{{ (clean(o.titel) | trim or '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}** · <small>{{ dlabel(o.datum) if o.datum else '' }}</small>
 {% endfor -%}
 {%- endif -%}
 """
@@ -548,7 +549,8 @@ BOARD_EVENT = """
 EXCERPT = """
 {%- set body = clean(p.text) | trim -%}
 {% if body %}
-{{ body | truncate(@@LENGTH@@, True, '…') }}
+
+> {{ body | truncate(@@LENGTH@@, False, ' …') }}
 {% endif -%}
 """
 
@@ -575,20 +577,37 @@ MAIL = """
 
 **{{ (head if head else '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}**
 {{ dlabel(m.datum) if m.datum else '' }}{% if due.value %} · **@@REPLY_UNTIL@@ {{ dlabel(due.value) }}**{% elif @@WALL@@ %} · @@NO_REPLY_OPEN@@{% endif %}
-@@DETAIL@@
 {% endfor -%}
 """
 
-MAIL_DETAIL = """
+MAIL_FULL = """
+@@HELPERS@@
+{%- set count = states('@@ENTITY@@') | int(0) -%}
+{%- set items = state_attr('@@ENTITY@@', 'messages') or [] -%}
+{%- set replies = state_attr('@@PENDING@@', 'messages') or [] -%}
+### <ha-icon icon="mdi:email-outline"></ha-icon> @@MAILBOX@@ · {{ count }} {{ '@@MESSAGE_ONE@@' if count == 1 else '@@MESSAGES@@' }}
+{% for m in items[:@@LIMIT@@] %}
+{%- set head = clean(m.titel) | trim -%}
 {%- set body = clean(m.text) | trim -%}
-{% if body %}
-{{ body | truncate(@@LENGTH@@, True, '…') }}
-{% endif %}
+{%- set due = namespace(value='') -%}
+{%- for r in replies if r.id == m.id and r.frist -%}{%- set due.value = r.frist -%}{%- endfor -%}
 {%- set picked = namespace(items=[]) -%}
-{%- for o in (m.umfrage.optionen if m.umfrage else []) if o.gewaehlt -%}{%- set picked.items = picked.items + [clean(o.text) | trim] -%}{%- endfor -%}
+{%- for o in (m.umfrage.optionen if m.umfrage else []) if o.gewaehlt -%}{%- set picked.items = picked.items + [clean(o.text) | trim] -%}{%- endfor %}
+{% if not loop.first %}
+---
+{% endif %}
+**{{ (head if head else '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}**
+<small>{{ dlabel(m.datum) if m.datum else '' }}{% if due.value %} · <b>@@REPLY_UNTIL@@ {{ dlabel(due.value) }}</b>{% endif %}</small>
+{% if body %}
+
+> {{ body | truncate(@@LENGTH@@, False, ' …') }}
+{% endif %}
 {% if picked.items %}
-<small>@@YOUR_ANSWER@@: {{ picked.items | join(', ') | truncate(@@LENGTH@@, True, '…') }}</small>
-{% endif %}"""
+
+<small>✓ @@YOUR_ANSWER@@: <b>{{ picked.items | join(' · ') | truncate(@@LENGTH@@, False, ' …') }}</b></small>
+{% endif %}
+{% endfor -%}
+"""
 
 NEXT = """
 @@HELPERS@@
@@ -600,15 +619,30 @@ NEXT = """
 {% for e in entries[:@@LIMIT@@] %}
 {%- set head = clean(e.titel) | trim %}
 **{{ dlabel(e.datum) }}** · {{ (head if head else '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}{% if e.zeit %} · {{ e.zeit }}@@CLOCK@@{% endif %}{% if e.schliesstag %} · **@@CLOSURE@@**{% endif %}
-@@DETAIL@@
 {% endfor -%}
 """
 
-NEXT_DETAIL = """
-{%- set about = clean(e.beschreibung) | trim -%}
+NEXT_FULL = """
+@@HELPERS@@
+### <ha-icon icon="mdi:calendar"></ha-icon> @@NEXT@@
+{% set entries = state_attr('@@ENTITY@@', 'entries') or [] -%}
+{% if entries | count == 0 -%}
+@@NO_DATES@@
+{%- endif %}
+{% for e in entries[:@@LIMIT@@] %}
+{%- set head = clean(e.titel) | trim -%}
+{%- set about = clean(e.beschreibung) | trim %}
+{% if not loop.first %}
+---
+{% endif %}
+**{{ (head if head else '@@UNTITLED@@') | truncate(@@TITLE@@, True, '…') }}**{% if e.schliesstag %} · **@@CLOSURE@@**{% endif %}
+<small>{{ dlabel(e.datum) }}{% if e.zeit %} · {{ e.zeit }}@@CLOCK@@{% endif %}</small>
 {% if about %}
-<small>{{ about | truncate(@@LENGTH@@, True, '…') }}</small>
-{% endif %}"""
+
+> {{ about | truncate(@@LENGTH@@, False, ' …') }}
+{% endif %}
+{% endfor -%}
+"""
 
 
 # ----------------------------------------------------------------------------------------------- cards
@@ -805,7 +839,7 @@ def kid_card(t: dict[str, Any], ids: Ids, name: str) -> dict[str, Any]:
 
 
 def board_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[str, Any]:
-    excerpt = "" if wall else fill(EXCERPT, LENGTH=str(BOARD_EXCERPT)).strip("\n")
+    excerpt = "" if wall else fill(EXCERPT, LENGTH=str(FULL_TEXT)).strip("\n")
     excerpt += fill(ATTACHMENTS, ATTACHED=t["attached"], TITLE=str(TITLE_LENGTH)).strip("\n")
     content = fill(
         BOARD,
@@ -830,7 +864,7 @@ def board_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[s
 
 def mail_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[str, Any]:
     content = fill(
-        MAIL,
+        MAIL if wall else MAIL_FULL,
         HELPERS=helpers(t),
         ENTITY=account.account("sensor", "messages"),
         PENDING=account.account("sensor", "pending"),
@@ -843,14 +877,15 @@ def mail_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[st
         REPLY_UNTIL=t["reply_until"],
         NO_REPLY_OPEN=t["no_reply_open"],
         WALL="true" if wall else "false",
-        DETAIL="" if wall else fill(MAIL_DETAIL, LENGTH=str(BOARD_EXCERPT), YOUR_ANSWER=t["your_answer"]),
+        LENGTH=str(FULL_TEXT),
+        YOUR_ANSWER=t["your_answer"],
     )
     return markdown(content)
 
 
 def next_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[str, Any]:
     content = fill(
-        NEXT,
+        NEXT if wall else NEXT_FULL,
         HELPERS=helpers(t),
         NEXT=t["next"],
         ENTITY=account.account("sensor", "upcoming"),
@@ -860,7 +895,7 @@ def next_card(t: dict[str, Any], account: Ids, *, wall: bool = False) -> dict[st
         TITLE=str(TITLE_LENGTH),
         CLOCK=f" {t['clock']}" if t["clock"] else "",
         CLOSURE=t["closure"],
-        DETAIL="" if wall else fill(NEXT_DETAIL, LENGTH=str(BOARD_EXCERPT)),
+        LENGTH=str(FULL_TEXT),
     )
     return markdown(content)
 

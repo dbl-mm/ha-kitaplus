@@ -193,7 +193,8 @@
           "reminder_lead_minutes": "Reminder before the deadline (minutes)",
           "menu_from_pdf": "Experimental: read the dishes from the menu plan PDF",
           "menu_keyword": "Menu plan: search word",
-          "project_groups": "Project groups to show"
+          "project_groups": "Project groups to show",
+          "download_attachments": "Always download attachments"
         },
         "data_description": {
           "scan_interval": "How often Home Assistant asks KitaPlus for new data. Shorter than 15 minutes is not allowed.",
@@ -205,7 +206,8 @@
           "reminder_lead_minutes": "How long before the deadline the event kitaplus_order_deadline is fired, if the day is still not ordered. 0 turns it off.",
           "menu_from_pdf": "Reads the dishes from a PDF on the bulletin board (for example \"Menu 23.-27. November\"). Works only for plans with a recognisable layout (a date, then Mo., Di., … with the dish). If the layout is not recognised nothing is shown. Without guarantee.",
           "menu_keyword": "A bulletin board post is read when this word appears in its title, text or attachment name (not case sensitive). Default: Mittagessen.",
-          "project_groups": "Additional groups of your child in KitaPlus, for example for a project or a phone list. Only the ones chosen here appear in the project_groups attribute of the Group sensor. The sensor always shows the main group. With nothing chosen the attribute stays empty."
+          "project_groups": "Additional groups of your child in KitaPlus, for example for a project or a phone list. Only the ones chosen here appear in the project_groups attribute of the Group sensor. The sensor always shows the main group. With nothing chosen the attribute stays empty.",
+          "download_attachments": "Offer images and PDFs from the bulletin board and mailbox as downloads. Off by default."
         }
       }
     }
