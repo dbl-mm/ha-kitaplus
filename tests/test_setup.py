@@ -3,6 +3,7 @@
 from contextlib import ExitStack
 from unittest.mock import patch
 
+import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -69,16 +70,22 @@ async def test_setup_creates_entities(hass: HomeAssistant) -> None:
     assert hass.states.get("sensor.kitaplus_mailbox").state == str(len(load("getNachrichten")["data"]))
 
 
-async def test_updating_the_mailbox_refreshes_the_account(hass: HomeAssistant) -> None:
+@pytest.mark.parametrize("entity_id", ["sensor.kitaplus_mailbox", "calendar.kitaplus_appointments"])
+async def test_updating_one_entity_refreshes_the_whole_account(hass: HomeAssistant, entity_id: str) -> None:
     assert await async_setup_component(hass, "homeassistant", {})
     with ExitStack() as stack:
         entry = await setup_integration(hass, stack)
-        assert entry.runtime_data.data.board
-        get_board = stack.enter_context(patch(f"{CLIENT}.async_get_board", return_value=[]))
+        assert hass.states.get(entity_id)
+        mocks = {
+            name: stack.enter_context(patch(f"{CLIENT}.async_get_{name}", return_value=[]))
+            for name in ("board", "messages", "accounts", "events", "meals", "children")
+        }
         await hass.services.async_call(
-            "homeassistant", "update_entity", {"entity_id": "sensor.kitaplus_mailbox"}, blocking=True
+            "homeassistant", "update_entity", {"entity_id": entity_id}, blocking=True
         )
-    get_board.assert_awaited_once()
+    for name in ("board", "messages", "accounts", "events", "meals"):
+        assert mocks[name].await_count, name
+    mocks["children"].assert_not_awaited()  # read once a day, a manual update does not change that
     assert entry.runtime_data.data.board == []
 
 

@@ -182,7 +182,7 @@
     "step": {
       "init": {
         "title": "Polling interval",
-        "description": "How often Home Assistant asks KitaPlus, in minutes (15 to 240). A higher value is gentler on the KitaPlus servers.",
+        "description": "How often Home Assistant asks KitaPlus, in minutes (15 to 240). A higher value is gentler on the KitaPlus servers.\n\nNeed fresh data right now? Run the Home Assistant action \"Update entity\" (homeassistant.update_entity) on any one KitaPlus sensor, for example the mailbox. This refreshes the whole account, not only that sensor.",
         "data": {
           "scan_interval": "Interval (minutes)",
           "order_deadline_days": "Order deadline: days before the meal",
