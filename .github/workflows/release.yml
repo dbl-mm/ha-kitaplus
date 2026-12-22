@@ -7,12 +7,14 @@ on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+b[0-9]+"]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  release:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Tag must match the manifest version
         run: |
           manifest=$(python3 -c "import json;print(json.load(open('custom_components/kitaplus/manifest.json'))['version'])")
@@ -21,8 +23,16 @@ jobs:
             exit 1
           fi
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv venv --python 3.13 && uv pip install pytest-homeassistant-custom-component aioresponses pypdf==6.21.4
+      - run: uv venv --python 3.13 && uv pip install pytest-homeassistant-custom-component aioresponses pypdf==7.3.1
       - run: .venv/bin/python -m pytest -q
+  # Only this job may write to the repository. It installs no third-party packages.
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build zip
         run: cd custom_components/kitaplus && zip -qr ../../kitaplus.zip . -x "*__pycache__*" "*.pyc" "*.DS_Store"
       - name: Create release

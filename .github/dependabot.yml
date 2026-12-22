@@ -1,7 +1,14 @@
-# Keeps the pinned GitHub Actions up to date (a pull request when a new version exists).
+# Keeps the pinned GitHub Actions and Python packages up to date (a pull request when a new version exists).
+# A new pypdf version must also go into manifest.json and the two workflows; test_quality_scale.py checks the pin.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: pypdf
